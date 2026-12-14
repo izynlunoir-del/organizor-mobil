@@ -1,0 +1,3670 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>OBSİDYEN GÖLGE // ALDEMİR DEFTERİ (v9.1 • 3D İzometrik)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;900&family=Spectral:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+    --bg: #08070c;
+    --ink: #0e0a14;
+    --glass: rgba(16, 13, 22, 0.72);
+    --glass-strong: rgba(15, 12, 21, 0.94);
+    --gold: #d4a650;
+    --gold-bright: #f7d88b;
+    --crimson: #b8253a;
+    --violet: #a855f7;
+    --teal: #38bdf8;
+    --emerald: #34d399;
+    --text: #f3ead8;
+    --muted: #b0a698;
+    --font-display: 'Cinzel Decorative', 'Cinzel', Georgia, serif;
+    --font-serif: 'Cinzel', Georgia, serif;
+    --font-body: 'Spectral', Georgia, serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: none;
+  }
+
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: var(--font-body);
+    color: var(--text);
+  }
+
+  #game-stage {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    overflow: hidden;
+    background: var(--bg);
+    transform-origin: center center;
+  }
+
+  #game-stage.rotated-90 {
+    width: 100dvh;
+    height: 100dvw;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    cursor: crosshair;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    z-index: 1;
+  }
+
+  .glass-panel {
+    background: var(--glass);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+    border: 1px solid rgba(212, 166, 80, 0.38);
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.62), inset 0 0 0 1px rgba(14, 10, 20, 0.78);
+    border-radius: 3px;
+  }
+
+  /* MINIMAL GOTİK HUD */
+  .hud-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.65s ease;
+  }
+  .hud-layer.faded { opacity: 0.06; }
+
+  /* SOL ÜST: CAN, ATILIŞ, GÜN/GECE & KARMA ENVANTER KAPASİTESİ */
+  .hud-top-left {
+    position: absolute;
+    top: 10px; left: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .vital-card {
+    padding: 6px 10px;
+    min-width: 196px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .bar-track {
+    width: 100%; height: 7px;
+    background: rgba(10, 8, 15, 0.92);
+    border: 1px solid rgba(212, 166, 80, 0.45);
+    border-radius: 1px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hp-trail {
+    position: absolute; inset: 0; width: 100%;
+    background: rgba(248, 240, 224, 0.82);
+    transition: width 0.45s ease-out;
+  }
+  .hp-fill {
+    position: absolute; inset: 0; width: 100%;
+    background: linear-gradient(180deg, #d63047 0%, #94192b 60%, #570c17 100%);
+    transition: width 0.08s ease-out;
+  }
+
+  .vital-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-serif);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--gold-bright);
+  }
+
+  .dash-pips { display: flex; gap: 3px; align-items: center; }
+  .dash-pip {
+    width: 13px; height: 4px;
+    background: rgba(22, 18, 30, 0.9);
+    border: 1px solid #4c4060;
+    transform: skewX(-20deg);
+  }
+  .dash-pip.ready {
+    background: linear-gradient(90deg, #7c3aed, #d8b4fe);
+    border-color: #f3e8ff;
+  }
+
+  /* AĞIR YÜK (3/3) + HAFİF ÇANTA (20/20) */
+  .inv-card {
+    padding: 5px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 196px;
+  }
+  .inv-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-family: var(--font-serif);
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: #dfd5c3;
+  }
+  .heavy-slots {
+    display: flex;
+    gap: 3px;
+  }
+  .heavy-slot {
+    width: 22px; height: 18px;
+    background: rgba(12, 10, 18, 0.88);
+    border: 1px solid rgba(212, 166, 80, 0.35);
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+  }
+  .heavy-slot.filled {
+    border-color: var(--gold-bright);
+    background: rgba(54, 38, 26, 0.88);
+  }
+  .light-badges {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-serif);
+    font-size: 8px;
+    color: #e8decb;
+  }
+  .region-pill {
+    font-family: var(--font-serif);
+    font-size: 7.5px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #dfd4c0;
+    padding: 2.5px 8px;
+    width: fit-content;
+  }
+
+  /* SAĞ ÜST: HARİTA [M] & 8 UÇLU GÜNEŞ AYARLAR */
+  .hud-top-right {
+    position: absolute;
+    top: 10px; right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  #hud-fps-badge {
+    display: none;
+    padding: 3px 7px;
+    font-family: monospace;
+    font-size: 9.5px;
+    color: #86efac;
+  }
+  #hud-fps-badge.show { display: block; }
+
+  .icon-orb-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(46, 36, 60, 0.94), rgba(12, 9, 18, 0.96) 78%);
+    border: 1.5px solid rgba(212, 166, 80, 0.78);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.68);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    position: relative;
+  }
+  .icon-orb-btn:hover {
+    transform: scale(1.07);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 15px rgba(212, 166, 80, 0.45);
+  }
+  .icon-orb-btn:active { transform: scale(0.95); }
+  .icon-orb-key {
+    position: absolute;
+    bottom: -4px; right: -2px;
+    background: #140f1c;
+    border: 1px solid rgba(212, 166, 80, 0.8);
+    color: var(--gold-bright);
+    font-family: var(--font-serif);
+    font-size: 7px;
+    font-weight: 700;
+    padding: 0 3.5px;
+    border-radius: 2px;
+  }
+
+  /* BOSS BAR */
+  #boss-hud {
+    position: absolute;
+    top: 12px; left: 50%;
+    transform: translateX(-50%);
+    width: min(390px, 58%);
+    display: none;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .boss-name {
+    font-family: var(--font-serif);
+    font-size: 9px; font-weight: 700; letter-spacing: 0.2em; text-align: center;
+    color: var(--gold-bright); text-shadow: 0 2px 6px #000;
+  }
+  .boss-track {
+    width: 100%; height: 8px;
+    background: rgba(11, 8, 14, 0.92);
+    border: 1px solid rgba(212, 166, 80, 0.8);
+    border-radius: 1px; overflow: hidden;
+  }
+  #boss-hp-fill {
+    height: 100%; width: 100%;
+    background: linear-gradient(90deg, #5e0d1a, #c2253d 55%, #f59e0b);
+  }
+
+  /* ALT ORTA: EKİPMAN HOTBAR (1-4) + CRAFT [C] + BIRAK [G] */
+  .hud-bottom-center {
+    position: absolute;
+    bottom: 10px; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    pointer-events: none;
+  }
+
+  #interact-prompt {
+    display: none;
+    padding: 4px 14px;
+    background: var(--glass-strong);
+    border: 1px solid var(--gold-bright);
+    border-radius: 2px;
+    color: #fef3c7;
+    font-family: var(--font-serif);
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.14em;
+    pointer-events: auto; cursor: pointer;
+  }
+
+  #place-banner {
+    display: none;
+    padding: 4px 14px;
+    background: rgba(20, 56, 52, 0.92);
+    border: 1px solid #5eead4;
+    border-radius: 2px;
+    color: #ccfbf1;
+    font-family: var(--font-serif);
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em;
+    pointer-events: auto; cursor: pointer;
+  }
+
+  .hotbar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    pointer-events: auto;
+  }
+
+  .hot-slot {
+    width: 40px; height: 38px;
+    background: rgba(16, 13, 24, 0.9);
+    border: 1.2px solid rgba(212, 166, 80, 0.42);
+    border-radius: 2px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 14px;
+    transition: border-color 0.14s ease, transform 0.12s ease, background 0.14s ease;
+  }
+  .hot-slot:hover { border-color: var(--gold-bright); transform: translateY(-1px); }
+  .hot-slot.selected {
+    border-color: var(--gold-bright);
+    background: rgba(68, 36, 48, 0.92);
+    box-shadow: 0 0 10px rgba(247, 216, 139, 0.35);
+  }
+  .hot-slot.locked { opacity: 0.42; }
+  .hot-key {
+    position: absolute; top: 1px; left: 3px;
+    font-family: var(--font-serif); font-size: 6.5px; font-weight: 700; color: var(--gold);
+  }
+  .hot-sub {
+    position: absolute; bottom: 1px; right: 2.5px;
+    font-family: var(--font-serif); font-size: 6.5px; font-weight: 700; color: #f3ead8;
+  }
+  .hot-divider { width: 1px; height: 24px; background: rgba(212, 166, 80, 0.3); margin: 0 2px; }
+
+  .craft-pill-btn {
+    height: 38px;
+    padding: 0 11px;
+    background: linear-gradient(180deg, rgba(64, 34, 42, 0.94), rgba(34, 16, 22, 0.96));
+    border: 1.2px solid var(--gold);
+    border-radius: 2px;
+    color: var(--gold-bright);
+    font-family: var(--font-serif);
+    font-size: 8.5px; font-weight: 700; letter-spacing: 0.1em;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .craft-pill-btn:hover { border-color: #fff; color: #fff; }
+  .drop-pill-btn {
+    display: none;
+    height: 38px;
+    padding: 0 9px;
+    background: rgba(34, 24, 20, 0.92);
+    border: 1.2px solid #d97706;
+    border-radius: 2px;
+    color: #fde68a;
+    font-family: var(--font-serif);
+    font-size: 7.5px; font-weight: 700; letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .drop-pill-btn.show { display: flex; align-items: center; }
+
+  /* BÖLÜM AFİŞİ */
+  .banner-wrap {
+    position: absolute;
+    top: 14%; left: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+    text-align: center;
+  }
+  #chapter-banner {
+    padding: 8px 28px;
+    background: linear-gradient(90deg, rgba(12,9,16,0), rgba(16,12,22,0.9) 20%, rgba(16,12,22,0.9) 80%, rgba(12,9,16,0));
+    border-top: 1px solid rgba(212, 166, 80, 0.62);
+    border-bottom: 1px solid rgba(212, 166, 80, 0.62);
+    opacity: 0; transform: translateY(-6px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    white-space: nowrap;
+  }
+  #chapter-banner.show { opacity: 1; transform: translateY(0); }
+  .chapter-title { font-family: var(--font-display); font-size: clamp(12px, 1.9vw, 17px); letter-spacing: 0.16em; color: var(--gold-bright); }
+  .chapter-sub { font-family: var(--font-body); font-size: 12px; font-style: italic; color: #dfd4c0; margin-top: 2px; }
+
+  /* MODALLAR */
+  .modal-overlay {
+    position: absolute; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px; text-align: center;
+    background: radial-gradient(circle at center, rgba(16, 12, 22, 0.72), rgba(6, 5, 9, 0.94));
+  }
+  .modal-overlay.hidden { display: none !important; }
+
+  .title-kicker { font-family: var(--font-serif); font-size: 8.5px; font-weight: 700; letter-spacing: 0.25em; color: var(--gold); margin-bottom: 4px; }
+  .title-main { margin: 0 0 4px 0; font-family: var(--font-display); font-size: clamp(22px, 4vw, 40px); font-weight: 900; letter-spacing: 0.13em; color: var(--text); text-shadow: 0 4px 0 #1b0c18, 0 8px 24px #000; }
+  .title-sub { margin: 0 0 14px 0; font-family: var(--font-body); font-size: 13.5px; font-style: italic; color: #d6cbb8; }
+
+  .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px; margin-bottom: 12px; }
+  .btn-primary {
+    padding: 9px 22px; border-radius: 2px;
+    background: linear-gradient(180deg, #751f2f, #3d0d17);
+    border: 1.2px solid var(--gold-bright);
+    color: var(--text);
+    font-family: var(--font-serif); font-size: 10.5px; font-weight: 700; letter-spacing: 0.15em;
+    box-shadow: 0 4px 0 #1a060b, 0 8px 18px rgba(0, 0, 0, 0.8);
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: linear-gradient(180deg, #8c2639, #4d111e); }
+  .btn-secondary {
+    padding: 9px 15px; border-radius: 2px;
+    background: rgba(18, 15, 25, 0.92);
+    border: 1.2px solid rgba(212, 166, 80, 0.62);
+    color: var(--gold-bright);
+    font-family: var(--font-serif); font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { background: rgba(42, 30, 56, 0.94); color: #fff; }
+
+  .controls-card {
+    max-width: 720px; padding: 10px 14px;
+    text-align: left; font-size: 11.5px; line-height: 1.48; color: #dad0c0;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;
+  }
+
+  .death-stats {
+    display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
+    margin-bottom: 14px; padding: 7px 16px;
+    font-family: var(--font-serif); font-size: 9.5px; letter-spacing: 0.11em; color: var(--gold-bright);
+  }
+
+  /* ALDEMİR DEFTERİ (ANTİKA KİTAP HARİTASI) */
+  #book-modal {
+    background: radial-gradient(circle at 22% 18%, rgba(178, 104, 38, 0.25), rgba(14, 9, 6, 0.96) 72%);
+    z-index: 38;
+  }
+  .book-table-wrap {
+    position: relative;
+    width: min(880px, 94%);
+    height: min(490px, 86%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .book-leather {
+    position: relative;
+    width: 100%; height: 100%;
+    background: linear-gradient(135deg, #3e2417 0%, #26140c 50%, #1a0d07 100%);
+    border: 2px solid #5e3924;
+    border-radius: 6px;
+    padding: 10px 12px 12px 12px;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.92), inset 0 0 18px rgba(0, 0, 0, 0.8);
+    display: flex; flex-direction: column;
+  }
+  .book-pages {
+    position: relative;
+    flex: 1; width: 100%;
+    background: #d8c094;
+    border-radius: 3px;
+    overflow: hidden;
+    box-shadow: inset 0 0 28px rgba(68, 42, 18, 0.65);
+  }
+  #book-map-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+  #book-map-canvas:active { cursor: grabbing; }
+  .book-ribbon {
+    position: absolute; bottom: -24px; left: 50%; transform: translateX(-50%);
+    width: 30px; height: 42px;
+    background: linear-gradient(180deg, #7a1424, #4d0a15);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.7); pointer-events: none;
+  }
+  .book-toolbar { position: absolute; top: -12px; right: 14px; display: flex; gap: 6px; z-index: 5; }
+  .book-btn {
+    padding: 4px 10px; background: #23150e; border: 1px solid #d4a650; color: #f7d88b;
+    font-family: var(--font-serif); font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em;
+    border-radius: 2px; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.7);
+  }
+  .book-btn:hover { background: #3e2417; color: #fff; }
+
+  /* ZANAAT, SANDIK & AYARLAR MODALLARI */
+  .panel-box {
+    width: 100%; max-width: 780px; max-height: 88%; overflow-y: auto;
+    padding: 13px; text-align: left;
+    display: flex; flex-direction: column; gap: 10px;
+    background: rgba(15, 12, 22, 0.96);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-bottom: 1px solid rgba(212, 166, 80, 0.32); padding-bottom: 7px;
+  }
+  .tab-row { display: flex; gap: 6px; }
+  .tab-btn {
+    padding: 4.5px 11px; border-radius: 2px;
+    background: #1a1624; border: 1px solid #443958; color: #d6cbb8;
+    font-family: var(--font-serif); font-size: 9px; font-weight: 700; letter-spacing: 0.08em;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: #751f2f; border-color: var(--gold-bright); color: #fff; }
+
+  .craft-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .craft-item {
+    background: rgba(22, 18, 32, 0.92);
+    border: 1px solid rgba(212, 166, 80, 0.32);
+    border-radius: 2px; padding: 9px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .craft-title { font-family: var(--font-serif); font-size: 9.5px; font-weight: 700; color: var(--gold-bright); display: flex; justify-content: space-between; }
+  .craft-desc { font-size: 11px; color: #d4cab9; line-height: 1.35; }
+  .craft-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 5px; }
+
+  .settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .set-card {
+    background: rgba(21, 18, 31, 0.92);
+    border: 1px solid rgba(212, 166, 80, 0.28);
+    border-radius: 2px; padding: 10px;
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .set-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #e2d8c8; }
+
+  .studio-grid { display: grid; grid-template-columns: 5.2fr 6.8fr; gap: 10px; }
+  .st-btn {
+    padding: 4px 8.5px; border-radius: 2px;
+    background: #1b1726; border: 1px solid #443958; color: #e5dccb;
+    font-family: var(--font-serif); font-size: 8px; font-weight: 700; cursor: pointer;
+  }
+  .st-btn.active { background: #751f2f; border-color: var(--gold-bright); color: #fff; }
+  .st-btn:hover { border-color: var(--gold-bright); color: #fff; }
+  .st-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  /* MOBİL DOKUNMATİK */
+  #touch-ui { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+  #touch-ui.hidden { display: none; }
+  #joy-ring {
+    position: absolute; bottom: 18px; left: 20px; width: 84px; height: 84px; border-radius: 999px;
+    border: 1.2px solid rgba(212, 166, 80, 0.45);
+    background: radial-gradient(circle, rgba(20, 16, 28, 0.45), rgba(10, 8, 14, 0.22));
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joy-knob {
+    width: 32px; height: 32px; border-radius: 999px;
+    background: radial-gradient(circle at 35% 35%, #c084fc, #4c1d95);
+    border: 1.2px solid var(--gold-bright);
+  }
+  .touch-btn {
+    position: absolute; border-radius: 999px;
+    font-family: var(--font-serif); font-weight: 700; letter-spacing: 0.05em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.75);
+    pointer-events: auto; cursor: pointer;
+  }
+  .touch-btn:active { transform: scale(0.9); }
+  #tb-atk { right: 16px; bottom: 16px; width: 60px; height: 60px; background: radial-gradient(circle at 35% 30%, rgba(154,30,48,0.9), rgba(61,10,19,0.94)); border: 1.5px solid var(--gold-bright); color: var(--text); font-size: 9px; }
+  #tb-dash { right: 88px; bottom: 16px; width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, rgba(91,55,158,0.86), rgba(37,19,71,0.92)); border: 1.2px solid #d6c2f5; color: #f3e8ff; font-size: 8px; }
+  #tb-parry { right: 82px; bottom: 74px; width: 46px; height: 46px; background: radial-gradient(circle at 35% 30%, rgba(168,104,28,0.86), rgba(61,34,7,0.92)); border: 1.2px solid #f7d88b; color: #fef3c7; font-size: 7.5px; }
+  #tb-interact { right: 16px; bottom: 86px; width: 44px; height: 44px; background: radial-gradient(circle at 35% 30%, rgba(59,45,82,0.86), rgba(23,17,36,0.92)); border: 1.2px solid var(--gold-bright); color: var(--gold-bright); font-size: 7px; }
+</style>
+</head>
+<body>
+<div id="game-stage">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- MİNİMAL GOTİK HUD -->
+  <div id="hud-layer" class="hud-layer">
+    <div class="hud-top-left">
+      <div class="glass-panel vital-card">
+        <div class="vital-meta">
+          <span>CAN</span>
+          <span id="hud-hp-num" style="color:#f5d0a9;">100 / 100</span>
+        </div>
+        <div class="bar-track">
+          <div id="hud-hp-trail" class="hp-trail"></div>
+          <div id="hud-hp-fill" class="hp-fill"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:2px;">
+          <div id="hud-dashes" class="dash-pips"></div>
+          <span id="hud-phase-mini" style="font-family:var(--font-serif);font-size:7.5px;color:var(--gold-bright);">GÜN 1 • ☀</span>
+        </div>
+      </div>
+
+      <!-- GERÇEKÇİ KARMA ENVANTER (AĞIR YÜK 3/3 + HAFİF ÇANTA 20/20) -->
+      <div class="glass-panel inv-card">
+        <div class="inv-row">
+          <span>AĞIR YÜK <b id="hud-heavy-cap" style="color:var(--gold-bright);">0/3</b></span>
+          <div id="hud-heavy-slots" class="heavy-slots">
+            <div class="heavy-slot"></div><div class="heavy-slot"></div><div class="heavy-slot"></div>
+          </div>
+        </div>
+        <div class="inv-row">
+          <span>ÇANTA <b id="hud-light-cap" style="color:#a7f3d0;">0/20</b></span>
+          <div class="light-badges">
+            <span title="Kuru Dal">🌿<b id="res-twig">0</b></span>
+            <span title="Çakıl Taşı">🪨<b id="res-pebble">0</b></span>
+            <span title="Yabani Meyve">🍒<b id="res-berry">0</b></span>
+            <span title="Obsidyen Parçası" style="color:#d8b4fe;">◆<b id="res-shard">0</b></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel region-pill">
+        <span id="hud-biome">ZÜMRÜT KÜL ORMANI</span>
+      </div>
+    </div>
+
+    <!-- BOSS BAR -->
+    <div id="boss-hud">
+      <div class="boss-name">KÜL LORDU MALAKOR — ALDEMİR'İN SON BEKÇİSİ</div>
+      <div class="boss-track"><div id="boss-hp-fill"></div></div>
+    </div>
+
+    <!-- SAĞ ÜST: HARİTA [M] + 8 UÇLU GÜNEŞ AYARLAR -->
+    <div class="hud-top-right">
+      <span id="hud-fps-badge" class="glass-panel">60 FPS</span>
+      <button id="btn-open-book" class="icon-orb-btn" title="Aldemir Defteri — Harita [M]">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#f7d88b" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 5.5C4.5 4.2 8.5 4.2 12 6.2C15.5 4.2 19.5 4.2 22 5.5V19.5C19.5 18.2 15.5 18.2 12 20.2C8.5 18.2 4.5 18.2 2 19.5V5.5Z"/>
+          <path d="M12 6.2V20.2"/>
+          <path d="M5.5 9.5H9M5.5 13H8.5M15.5 9.5H18.5M15.5 13H18"/>
+        </svg>
+        <span class="icon-orb-key">M</span>
+      </button>
+      <button id="btn-sun-settings" class="icon-orb-btn" title="8 Uçlu Güneş — Ayarlar & 3D Stüdyo [ESC]">
+        <svg width="27" height="27" viewBox="0 0 64 64" fill="none">
+          <circle cx="32" cy="32" r="10.5" stroke="#d4a650" stroke-width="2.6" fill="#140f1c"/>
+          <path d="M32 3 L36 17 L32 14 L28 17 Z M32 61 L36 47 L32 50 L28 47 Z M3 32 L17 28 L14 32 L17 36 Z M61 32 L47 28 L50 32 L47 36 Z" fill="#f7d88b"/>
+          <path d="M11 11 L22 19 L18 22 Z M53 11 L42 19 L46 22 Z M11 53 L22 45 L18 42 Z M53 53 L42 45 L46 42 Z" fill="#d4a650"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- BÖLÜM AFİŞİ -->
+    <div class="banner-wrap">
+      <div id="chapter-banner">
+        <div id="chapter-title" class="chapter-title">GÜN 1 // ZÜMRÜT KÜL ORMANI</div>
+        <div id="chapter-sub" class="chapter-sub">Yerdeki dal ve çakılları [E] ile topla, [C] ile Balta ve Kazma üret.</div>
+      </div>
+    </div>
+
+    <!-- ALT ORTA: EKİPMAN HOTBAR (1-4) + CRAFT [C] + BIRAK [G] -->
+    <div class="hud-bottom-center">
+      <button id="interact-prompt">✦ ETKİLEŞ [E] ✦</button>
+      <button id="place-banner">✦ YERLEŞTİRME MODU — SOL TIK: KOY • SAĞ TIK/ESC: İPTAL ✦</button>
+      <div class="glass-panel hotbar-wrap">
+        <button id="eq-1" class="hot-slot selected" title="Obsidyen Hançer [1] — Fırlat/Çek [Q]">
+          <span class="hot-key">1</span><span>🗡</span><span id="sub-dagger" class="hot-sub">Q</span>
+        </button>
+        <button id="eq-2" class="hot-slot locked" title="Taş Balta [2] — Ağaç Kesmek İçin [C] ile Üret">
+          <span class="hot-key">2</span><span>🪓</span><span id="sub-axe" class="hot-sub">🔒</span>
+        </button>
+        <button id="eq-3" class="hot-slot locked" title="Taş Kazma [3] — Kaya & Obsidyen Kırmak İçin [C] ile Üret">
+          <span class="hot-key">3</span><span>⛏</span><span id="sub-pick" class="hot-sub">🔒</span>
+        </button>
+        <button id="eq-4" class="hot-slot" title="Şifa — Kül İksiri / Meyve İç [4]">
+          <span class="hot-key">4</span><span>⚱</span><span id="sub-heal" class="hot-sub">1</span>
+        </button>
+        <div class="hot-divider"></div>
+        <button id="btn-hud-craft" class="craft-pill-btn" title="Zanaat & İnşa Menüsü [C]">⚒ CRAFT [C]</button>
+        <button id="btn-hud-drop" class="drop-pill-btn" title="Ağır Yük Bırak [G]">⬇ BIRAK [G]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BAŞLANGIÇ / ÖLÜM MODALI -->
+  <div id="title-modal" class="modal-overlay">
+    <div id="title-kicker" class="title-kicker">GERÇEK 3D İZOMETRİK HD PİKSEL ART • ALDEMİR v9.0</div>
+    <h1 id="title-heading" class="title-main">OBSİDYEN GÖLGE</h1>
+    <p id="title-sub" class="title-sub">"Aldemir'in 3 eksenli izometrik ormanlarında hayatta kal, aletlerini döv."</p>
+    <div id="death-stats" class="glass-panel death-stats" style="display:none;"></div>
+
+    <div class="btn-row">
+      <button id="btn-continue" class="btn-primary" style="display:none;">KAMP ATEŞİNDE DİRİL</button>
+      <button id="btn-play" class="btn-primary">ALDEMİR'E İN</button>
+      <button id="btn-title-studio" class="btn-secondary">3D İZOMETRİK STÜDYO</button>
+    </div>
+
+    <div class="glass-panel controls-card">
+      <div><strong style="color:var(--gold-bright);font-family:var(--font-serif);font-size:9.5px;">KONTROLLER:</strong><br>
+        <b>WASD</b> Hareket • <b>Sol Tık / J</b> Saldır & Kullan • <b>Sağ Tık / K</b> Savuştur (Parry) • <b>Space</b> Atılış • <b>Q</b> Hançer Fırlat/Çek • <b>E</b> Dal/Çakıl Topla & Sandık • <b>1–4</b> Ekipman • <b>C</b> Craft • <b>G</b> Ağır Yük Bırak • <b>M</b> Aldemir Defteri
+      </div>
+      <div><strong style="color:#d8b4fe;font-family:var(--font-serif);font-size:9.5px;">GERÇEKÇİ HAYATTA KALMA:</strong><br>
+        Yerdeki <b>Dal</b> ve <b>Çakıl</b>ları [E] ile toplayıp [C] menüsünden <b>Balta</b> (ağaçlar için) ve <b>Kazma</b> (kayalar için) üret. <b>Ağır Yük (3/3)</b> ile en fazla 3 Kütük/Kaya, <b>Çanta (20/20)</b> ile 20 küçük malzeme taşıyabilirsin; fazlaları <b>Depo Sandığı</b>na koy!
+      </div>
+    </div>
+  </div>
+
+  <!-- ALDEMİR DEFTERİ (ANTİKA KİTAP HARİTASI) -->
+  <div id="book-modal" class="modal-overlay hidden">
+    <div class="book-table-wrap">
+      <div class="book-toolbar">
+        <button id="book-zoom-in" class="book-btn">＋ YAKLAŞ</button>
+        <button id="book-zoom-out" class="book-btn">－ UZAKLAŞ</button>
+        <button id="book-center" class="book-btn">✦ KONUMA ODAKLAN</button>
+        <button id="book-close" class="book-btn" style="background:#591422;border-color:#f7d88b;">✕ KAPAT [M]</button>
+      </div>
+      <div class="book-leather">
+        <div class="book-pages">
+          <canvas id="book-map-canvas" width="840" height="460"></canvas>
+        </div>
+        <div class="book-ribbon">
+          <svg width="16" height="16" viewBox="0 0 64 64" fill="none">
+            <circle cx="32" cy="32" r="10" stroke="#f7d88b" stroke-width="3"/>
+            <path d="M32 6 L35 18 L29 18 Z M32 58 L35 46 L29 46 Z M6 32 L18 29 L18 35 Z M58 32 L46 29 L46 35 Z" fill="#f7d88b"/>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ZANAAT & İNŞA MODALI [C] -->
+  <div id="craft-modal" class="modal-overlay hidden" style="z-index:36;">
+    <div class="glass-panel panel-box" id="craft-box-inner">
+      <div class="modal-head">
+        <div>
+          <div style="font-family:var(--font-display);font-size:13.5px;color:var(--gold-bright);letter-spacing:0.12em;">ZANAAT & İNŞA ATÖLYESİ</div>
+          <div id="craft-inv-summary" style="font-size:11.5px;color:var(--muted);">Ağır Yük: 0/3 • Hafif Çanta: 0/20</div>
+        </div>
+        <button id="btn-craft-close" class="st-btn active">✕ KAPAT [C / ESC]</button>
+      </div>
+      <div id="craft-grid" class="craft-grid"></div>
+    </div>
+  </div>
+
+  <!-- DEPO SANDIĞI MODALI [E] -->
+  <div id="chest-modal" class="modal-overlay hidden" style="z-index:37;">
+    <div class="glass-panel panel-box" style="max-width:560px;" id="chest-box-inner">
+      <div class="modal-head">
+        <div>
+          <div style="font-family:var(--font-display);font-size:13px;color:var(--gold-bright);letter-spacing:0.12em;">DEPO SANDIĞI</div>
+          <div style="font-size:11.5px;color:var(--muted);">Fazla Kütük, Kaya ve malzemelerini güvenle sakla.</div>
+        </div>
+        <button id="btn-chest-close" class="st-btn active">✕ KAPAT [ESC]</button>
+      </div>
+      <div id="chest-grid" class="craft-grid" style="grid-template-columns:1fr;"></div>
+    </div>
+  </div>
+
+  <!-- 8 UÇLU GÜNEŞ AYARLAR & 3D İZOMETRİK STÜDYO MODALI -->
+  <div id="settings-modal" class="modal-overlay hidden" style="z-index:42;">
+    <div class="glass-panel panel-box" id="settings-box-inner">
+      <div class="modal-head">
+        <div class="tab-row">
+          <button id="tab-sys" class="tab-btn active">☀ AYARLAR & KONTROLLER</button>
+          <button id="tab-studio" class="tab-btn">✦ 3D İZOMETRİK STÜDYO</button>
+        </div>
+        <button id="btn-settings-close" class="st-btn active">✕ OYUNA DÖN</button>
+      </div>
+
+      <div id="pane-sys" class="settings-grid">
+        <div class="set-card">
+          <div style="font-family:var(--font-serif);font-size:9.5px;color:var(--gold-bright);">GÖRÜNTÜ & 60 FPS PERFORMANS</div>
+          <div class="set-row">
+            <span>Piksel Çözünürlüğü</span>
+            <button id="set-res" class="st-btn active">HD (640×360)</button>
+          </div>
+          <div class="set-row">
+            <span>Ekran Yönü</span>
+            <button id="set-orient" class="st-btn">↻ OTO YATAY</button>
+          </div>
+          <div class="set-row">
+            <span>Canlı FPS Göstergesi</span>
+            <button id="set-fps" class="st-btn">KAPALI</button>
+          </div>
+        </div>
+        <div class="set-card">
+          <div style="font-family:var(--font-serif);font-size:9.5px;color:var(--gold-bright);">SES & DÜNYA</div>
+          <div class="set-row">
+            <span>Gotik Fon Müziği</span>
+            <button id="set-music" class="st-btn active">AÇIK</button>
+          </div>
+          <div class="set-row">
+            <span>Ses Efektleri (SFX)</span>
+            <button id="set-sfx" class="st-btn active">AÇIK</button>
+          </div>
+          <div class="set-row">
+            <span>Yeni Dünya Kur</span>
+            <button id="set-newworld" class="st-btn" style="border-color:#c2253d;color:#fda4af;">SIFIRLA</button>
+          </div>
+        </div>
+        <div class="set-card">
+          <div style="font-family:var(--font-serif);font-size:9.5px;color:var(--gold-bright);">KONTROL REHBERİ</div>
+          <div style="font-size:11.5px;color:#d6cbb8;line-height:1.5;">
+            <b>WASD</b>: İzometrik Hareket • <b>Sol Tık / J</b>: Saldır / Balta / Kazma<br>
+            <b>Sağ Tık / K</b>: Savuştur (Parry) • <b>Space</b>: Gölge Atılışı<br>
+            <b>E</b>: Dal/Çakıl/Meyve Topla & Sandık • <b>G</b>: Ağır Yük Bırak<br>
+            <b>1–4</b>: Ekipman • <b>C</b>: Craft • <b>M</b>: Aldemir Defteri
+          </div>
+        </div>
+      </div>
+
+      <div id="pane-studio" class="studio-grid" style="display:none;">
+        <div class="set-card" style="align-items:center;">
+          <div style="width:100%;display:flex;justify-content:space-between;font-family:var(--font-serif);font-size:8.5px;color:var(--gold-bright);">
+            <span id="studio-subject-label">KAHRAMAN — 3D İZO</span>
+            <span id="studio-z-label" style="color:#d8b4fe;">PELERİN: ARKADA</span>
+          </div>
+          <canvas id="studio-preview" width="220" height="220" style="width:220px;height:220px;image-rendering:pixelated;background:#11151a;border:1px solid rgba(212,166,80,0.48);border-radius:2px;"></canvas>
+          <div style="width:100%;display:flex;align-items:center;gap:6px;">
+            <button id="st-rot-left" class="st-btn">◀</button>
+            <input id="st-angle-slider" type="range" min="0" max="15" value="2" style="flex:1;accent-color:#d4a650;">
+            <button id="st-rot-right" class="st-btn">▶</button>
+          </div>
+        </div>
+        <div class="set-card">
+          <div style="font-family:var(--font-serif);font-size:9px;color:var(--gold-bright);">3D VARLIK & SÜTUN İNCELEME</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            <button data-subj="hero" class="st-btn active">Kahraman</button>
+            <button data-subj="pillar" class="st-btn">3D Sütun</button>
+            <button data-subj="ruin_wall" class="st-btn">Harabe Duvarı</button>
+            <button data-subj="boulder" class="st-btn">3D Kaya</button>
+            <button data-subj="obsidian_vein" class="st-btn">Obsidyen</button>
+            <button data-subj="tree_ancient" class="st-btn">Kadim Ağaç</button>
+            <button data-subj="vanguard" class="st-btn">Kül Şövalyesi</button>
+            <button data-subj="stalker" class="st-btn">Gölge Avcısı</button>
+            <button data-subj="hierophant" class="st-btn">Rün Kâhini</button>
+            <button data-subj="boss" class="st-btn">Malakor</button>
+          </div>
+          <div style="font-family:var(--font-serif);font-size:9px;color:var(--gold-bright);margin-top:4px;">ANİMASYON TESTİ</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+            <button data-anim="idle" class="st-btn active">Bekle</button>
+            <button data-anim="run" class="st-btn">Koşu</button>
+            <button data-anim="combo1" class="st-btn">Kesik 1</button>
+            <button data-anim="combo3" class="st-btn">Saplama 3</button>
+            <button data-anim="parry" class="st-btn">Parry</button>
+            <button data-anim="dash" class="st-btn">Atılış</button>
+          </div>
+          <button id="btn-watch-death" class="st-btn" style="margin-top:6px;padding:7px;border-color:#c2253d;color:#fda4af;background:#2e0f18;">✦ 4 AŞAMALI MÜREKKEP ÖLÜMÜNÜ İZLE</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOBİL DOKUNMATİK -->
+  <div id="touch-ui" class="hidden">
+    <div id="joy-ring"><div id="joy-knob"></div></div>
+    <button id="tb-atk" class="touch-btn">VUR</button>
+    <button id="tb-dash" class="touch-btn">ATIL</button>
+    <button id="tb-parry" class="touch-btn">PARRY</button>
+    <button id="tb-interact" class="touch-btn">TOPLA</button>
+  </div>
+</div>
+<script>
+'use strict';
+
+// === LEAF: 01_iso_viewport.js ===
+// ============================================================================
+// 1. GERÇEK 3 EKSENLİ İZOMETRİK PROJEKSİYON, YÖNLÜ GÖLGE & 60 FPS EKRAN YÖNETİMİ
+// ============================================================================
+// Tutarlı gerçek 30° 3 eksenli izometrik açı (X: sağ-alt, Y: sol-alt, Z: dikey yukarı)
+let ISO_X = 0.8660254;
+let ISO_Y = 0.5;
+let ISO_RATIO = ISO_Y / ISO_X; // 0.57735 — izometrik daire/elips oranı
+
+// Tutarlı yönlü güneş ışığı (Sol-Üstten) -> Açılı zemin gölgesi (Sağ-Alta doğru)
+const SUN_SHADOW = { dx: 0.64, dy: 0.24 };
+
+// Canlı, sıcak-soğuk kontrastı güçlü koyu fantezi (Dead Cells / Hades) renk paleti
+const PAL = {
+  ink: '#0c0814',
+  stone: { top: '#e2d5bc', lit: '#b5a68e', mid: '#847a73', core: '#3c3654', bounce: '#524b6e', rim: '#fff4d6' },
+  stoneWarm: { top: '#d9c7a7', lit: '#a6947a', mid: '#786c66', core: '#352f4a', bounce: '#4b4363', rim: '#ffefc7' },
+  wood: { top: '#b07b4f', lit: '#8c5835', mid: '#633b25', core: '#2b1620', bounce: '#42232c', rim: '#e0a972' },
+  bark: { top: '#94613d', lit: '#7c4c2e', mid: '#563222', core: '#24121b', bounce: '#3b1e28', rim: '#c78858' },
+  foliage: { rim: '#92e37d', lit: '#4eb369', mid: '#237556', core: '#0f363a', bounce: '#194d4c' },
+  rock: { top: '#a7b2c7', lit: '#7d89a3', mid: '#59617a', core: '#2b2d47', bounce: '#3f4363', rim: '#e2ecff' },
+  obsidian: { top: '#d8b4fe', lit: '#a855f7', mid: '#6d28d9', core: '#230d42', bounce: '#4c1d95', rim: '#ffffff' },
+  crimson: { top: '#d93855', lit: '#a82039', mid: '#701429', core: '#2b0918', bounce: '#4a1026', rim: '#fda4af' },
+  iron: { top: '#c4cede', lit: '#8d99b0', mid: '#5e667d', core: '#27293d', bounce: '#414563', rim: '#f8fafc' }
+};
+
+function isoX(wx, wy) { return (wx - wy) * ISO_X; }
+function isoY(wx, wy, wz = 0) { return (wx + wy) * ISO_Y - wz; }
+function isoLocal(ox, oy, lx, ly, lz = 0) {
+  return [ox + (lx - ly) * ISO_X, oy + (lx + ly) * ISO_Y - lz];
+}
+function screenToWorld(sx, sy) {
+  const a = sx / ISO_X, b = sy / ISO_Y;
+  return { wx: (a + b) * 0.5, wy: (b - a) * 0.5 };
+}
+
+// Temas Gölgesi (Contact AO) — varlığı zemine sağlam oturtur
+function drawContactAO(g, sx, sy, rx, ry, alpha = 0.56) {
+  g.save();
+  g.fillStyle = `rgba(9, 6, 18, ${alpha})`;
+  g.beginPath();
+  g.ellipse(Math.round(sx), Math.round(sy + 0.5), rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+// Yönlü Açılı Zemin Gölgesi — tüm 3D objelerde aynı güneş açısıyla (Sol-Üst -> Sağ-Alt)
+function drawDirectionalShadow(g, sx, sy, baseRx, height, alpha = 0.32) {
+  const lenX = height * SUN_SHADOW.dx;
+  const lenY = height * SUN_SHADOW.dy;
+  const tipX = sx + lenX;
+  const tipY = sy + lenY;
+  const baseRy = baseRx * ISO_RATIO;
+  const perpX = -lenY, perpY = lenX;
+  const plen = Math.hypot(perpX, perpY) || 1;
+  const nx = (perpX / plen) * baseRx * 0.62;
+  const ny = (perpY / plen) * baseRy * 0.85;
+
+  g.save();
+  g.fillStyle = `rgba(11, 8, 22, ${alpha})`;
+  g.beginPath();
+  g.moveTo(sx - nx, sy - ny);
+  g.lineTo(tipX - nx * 0.68, tipY - ny * 0.68);
+  g.quadraticCurveTo(tipX + lenX * 0.16, tipY + lenY * 0.16, tipX + nx * 0.68, tipY + ny * 0.68);
+  g.lineTo(sx + nx, sy + ny);
+  g.closePath();
+  g.fill();
+  g.restore();
+}
+
+// 3 Eksenli İzometrik Eksen Pusulası (X, Y, Z derinlik doğrulama göstergesi)
+function drawIsoAxisGizmo(g, cx, cy, len = 24) {
+  const pO = [cx, cy];
+  const pX = [cx + len * ISO_X, cy - len * ISO_Y]; // Sağ-Yukarı eksen
+  const pY = [cx - len * ISO_X, cy - len * ISO_Y]; // Sol-Yukarı eksen
+  const pZ = [cx, cy - len];                       // Dikey Z ekseni
+
+  const drawArrow = (p1, cLit, cShad, label, ldx, ldy) => {
+    g.strokeStyle = PAL.ink; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(pO[0], pO[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    g.strokeStyle = cShad; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(pO[0] + 0.6, pO[1] + 0.6); g.lineTo(p1[0] + 0.6, p1[1] + 0.6); g.stroke();
+    g.strokeStyle = cLit; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(pO[0], pO[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+    g.fillStyle = cLit;
+    g.beginPath(); g.arc(p1[0], p1[1], 2.2, 0, Math.PI * 2); g.fill();
+    g.font = '700 8px Cinzel, serif'; g.textAlign = 'center';
+    g.fillStyle = PAL.ink; g.fillText(label, p1[0] + ldx + 1, p1[1] + ldy + 1);
+    g.fillStyle = cLit; g.fillText(label, p1[0] + ldx, p1[1] + ldy);
+  };
+
+  drawArrow(pY, '#60a5fa', '#1e3a8a', 'Y', -6, -3);
+  drawArrow(pX, '#f87171', '#7f1d1d', 'X', 7, -3);
+  drawArrow(pZ, '#fde047', '#854d0e', 'Z', 0, -5);
+}
+
+const stageEl = document.getElementById('game-stage');
+const screenCanvas = document.getElementById('game-canvas');
+const screenCtx = screenCanvas.getContext('2d', { alpha: false });
+const bufCanvas = document.createElement('canvas');
+const ctx = bufCanvas.getContext('2d', { alpha: false });
+
+const lightCanvas = document.createElement('canvas');
+lightCanvas.width = 160; lightCanvas.height = 90;
+const lCtx = lightCanvas.getContext('2d');
+
+const Viewport = { mode: 'auto', isRotated: false, stageW: 640, stageH: 360, pixelW: 640, pixelH: 360, turbo: false };
+
+function updateViewportLayout() {
+  const winW = window.innerWidth, winH = window.innerHeight;
+  const shouldRotate = Viewport.mode === 'force90' || (Viewport.mode === 'auto' && winH > winW);
+  Viewport.isRotated = shouldRotate;
+  if (shouldRotate) {
+    stageEl.classList.add('rotated-90');
+    Viewport.stageW = winH; Viewport.stageH = winW;
+  } else {
+    stageEl.classList.remove('rotated-90');
+    Viewport.stageW = winW; Viewport.stageH = winH;
+  }
+  Viewport.pixelW = Viewport.turbo ? 480 : 640;
+  Viewport.pixelH = Viewport.turbo ? 270 : 360;
+  if (bufCanvas.width !== Viewport.pixelW || bufCanvas.height !== Viewport.pixelH) {
+    bufCanvas.width = Viewport.pixelW; bufCanvas.height = Viewport.pixelH;
+  }
+  screenCanvas.width = Viewport.pixelW;
+  screenCanvas.height = Viewport.pixelH;
+  screenCtx.imageSmoothingEnabled = false;
+  ctx.imageSmoothingEnabled = false;
+}
+
+function mapPointerToStage(clientX, clientY) {
+  const sx = Viewport.isRotated ? clientY : clientX;
+  const sy = Viewport.isRotated ? window.innerWidth - clientX : clientY;
+  return {
+    sx, sy,
+    px: (sx / Math.max(1, Viewport.stageW)) * Viewport.pixelW,
+    py: (sy / Math.max(1, Viewport.stageH)) * Viewport.pixelH
+  };
+}
+
+window.addEventListener('resize', updateViewportLayout);
+window.addEventListener('orientationchange', () => setTimeout(updateViewportLayout, 150));
+
+// === LEAF: 02_world_gen.js ===
+// ============================================================================
+// 2. DETERMİNİSTİK COĞRAFYA & DOĞAL KUSURLU PATİKALAR + AKARSULAR
+// ============================================================================
+function hash2(x, y) {
+  let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263);
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+function smoothNoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash2(xi, yi), b = hash2(xi + 1, yi), c = hash2(xi, yi + 1), d = hash2(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, y) {
+  return smoothNoise(x, y) * 0.60 + smoothNoise(x * 2.05 + 14.3, y * 2.05 - 8.7) * 0.28 + smoothNoise(x * 4.1 - 6.1, y * 4.1 + 11.2) * 0.12;
+}
+
+function sampleWorld(wx, wy) {
+  const dist0 = Math.hypot(wx, wy);
+  // Domain-warped akarsu (doğal kıvrımlı dere)
+  const wqx = wx + (fbm(wx * 0.002 + 4.1, wy * 0.002 - 2.3) - 0.5) * 90;
+  const wqy = wy + (fbm(wx * 0.002 - 7.4, wy * 0.002 + 6.2) - 0.5) * 90;
+  const rn = fbm(wqx * 0.0011 + 3.1, wqy * 0.0011 - 4.7);
+  const streamDist = Math.abs(rn - 0.5);
+  const isStream = dist0 > 135 && streamDist < 0.025;
+  const isBank = dist0 > 125 && !isStream && streamDist < 0.042;
+
+  // Domain-warped kusurlu toprak/taş patika (asla cetvel gibi düz değil!)
+  const pqx = wx + (fbm(wx * 0.0045 - 3.2, wy * 0.0045 + 9.1) - 0.5) * 48;
+  const pqy = wy + (fbm(wx * 0.0045 + 8.5, wy * 0.0045 - 5.4) - 0.5) * 48;
+  const rdn = fbm(pqx * 0.0009 - 8.4, pqy * 0.0009 + 5.2);
+  const edgeJagged = (fbm(wx * 0.028, wy * 0.028) - 0.5) * 0.011;
+  const isRoad = Math.abs(rdn - 0.5) < (0.021 + edgeJagged);
+  const isBridge = isStream && Math.abs(rdn - 0.5) < 0.028;
+  const isWater = isStream && !isBridge;
+
+  let biome = 'forest';
+  if (dist0 > 220) {
+    const bn = fbm(wx * 0.00072 + 19.2, wy * 0.00072 + 2.8);
+    const mn = fbm(wx * 0.00065 - 12.5, wy * 0.00065 + 14.1);
+    if (bn > 0.61) biome = 'obsidian';
+    else if (mn > 0.60) biome = 'ruins';
+    else if (isBank || streamDist < 0.085) biome = 'valley';
+  } else if (isBank) {
+    biome = 'valley';
+  }
+  return { biome, isStream, isBank, isRoad, isBridge, isWater };
+}
+
+function getBiomeLabel(b) {
+  if (b === 'obsidian') return 'OBSİDYEN YARIĞI';
+  if (b === 'ruins') return 'KADİM HARABELER';
+  if (b === 'valley') return 'AKARSU VADİSİ';
+  return 'ZÜMRÜT KÜL ORMANI';
+}
+
+// === LEAF: 03a_iso_primitives.js ===
+// ============================================================================
+// 3A. GERÇEK 3D İZOMETRİK PRİMİTİFLER (SIFIR KAYMA, KIRPILMIŞ TARAMA, RIM LIGHT)
+// ============================================================================
+const INK = PAL.ink;
+const ATLAS = {};
+
+function makeGlow(size, c0, c1, c2) {
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const g = c.getContext('2d'); const r = size / 2;
+  const gr = g.createRadialGradient(r, r, 1, r, r, r);
+  gr.addColorStop(0, c0); gr.addColorStop(0.5, c1); gr.addColorStop(1, c2);
+  g.fillStyle = gr; g.fillRect(0, 0, size, size); return c;
+}
+const GLOW_FIRE = makeGlow(96, 'rgba(255,180,76,0.52)', 'rgba(235,88,32,0.16)', 'rgba(235,88,32,0)');
+const GLOW_ARCANE = makeGlow(64, 'rgba(202,138,255,0.56)', 'rgba(126,34,206,0.18)', 'rgba(126,34,206,0)');
+const GLOW_PUNCH = makeGlow(64, 'rgba(255,255,255,1)', 'rgba(255,255,255,0.55)', 'rgba(255,255,255,0)');
+
+function tracePoly(g, pts) {
+  g.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    if (i === 0) g.moveTo(pts[i][0], pts[i][1]);
+    else g.lineTo(pts[i][0], pts[i][1]);
+  }
+  g.closePath();
+}
+
+// SIFIR TAŞMA: Polygon içine ctx.clip() ile kırpılmış hacimsel gölge + tarama + rim light
+function fillFaceWithHatch(g, pts, fillCol, hatchSpacing = 0, hatchCol = INK, hatchAlpha = 0.44, rimEdges = null, gradEndCol = null) {
+  g.save();
+  tracePoly(g, pts);
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) {
+    if (x < minX) minX = x; if (x > maxX) maxX = x;
+    if (y < minY) minY = y; if (y > maxY) maxY = y;
+  }
+
+  if (gradEndCol) {
+    const gr = g.createLinearGradient(minX, minY, maxX, maxY);
+    gr.addColorStop(0, fillCol);
+    gr.addColorStop(1, gradEndCol);
+    g.fillStyle = gr;
+  } else {
+    g.fillStyle = fillCol;
+  }
+  g.fill();
+
+  if (hatchSpacing > 0) {
+    g.clip();
+    g.strokeStyle = hatchCol;
+    g.globalAlpha = hatchAlpha;
+    g.lineWidth = 1;
+    g.beginPath();
+    const span = maxY - minY;
+    for (let d = minX - span; d <= maxX + span; d += hatchSpacing) {
+      g.moveTo(Math.round(d), Math.round(minY));
+      g.lineTo(Math.round(d + span * 0.72), Math.round(maxY));
+    }
+    g.stroke();
+    // Derin gölge tarafında yoğunlaşan çapraz tarama (cross-hatching)
+    g.globalAlpha = hatchAlpha * 0.55;
+    g.beginPath();
+    for (let d = minX + (maxX - minX) * 0.35; d <= maxX + span; d += hatchSpacing * 1.45) {
+      g.moveTo(Math.round(d), Math.round(minY));
+      g.lineTo(Math.round(d - span * 0.5), Math.round(maxY));
+    }
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+  g.restore();
+
+  // Keskin el çizimi mürekkep dış hat
+  g.strokeStyle = INK;
+  g.lineWidth = 1.1;
+  tracePoly(g, pts);
+  g.stroke();
+
+  // Işık kenarı (Rim Light)
+  if (rimEdges) {
+    const list = Array.isArray(rimEdges) ? rimEdges : [rimEdges];
+    for (const re of list) {
+      g.strokeStyle = re.color;
+      g.lineWidth = re.w || 1;
+      g.beginPath();
+      g.moveTo(pts[re.i0][0], pts[re.i0][1]);
+      g.lineTo(pts[re.i1][0], pts[re.i1][1]);
+      g.stroke();
+    }
+  }
+}
+
+// İzometrik kare/dikdörtgen taban için sıkı Temas Gölgesi (Contact AO)
+function drawIsoFootprintAO(g, ox, oy, sx, sy, alpha = 0.54) {
+  const pad = 2.6;
+  const hx = sx * 0.5 + pad, hy = sy * 0.5 + pad;
+  const pts = [
+    isoLocal(ox, oy + 1, -hx, -hy, 0),
+    isoLocal(ox, oy + 1,  hx, -hy, 0),
+    isoLocal(ox, oy + 1,  hx,  hy, 0),
+    isoLocal(ox, oy + 1, -hx,  hy, 0)
+  ];
+  g.save();
+  tracePoly(g, pts);
+  g.fillStyle = `rgba(9, 6, 18, ${alpha})`;
+  g.fill();
+  g.restore();
+}
+
+// MERKEZLİ GERÇEK 3D İZOMETRİK PRİZMA (ox, oy = tam taban merkezi, zBase = yerden yükseklik)
+function drawIsoBoxCentered(g, ox, oy, zBase, sx, sy, h, pal, opts = {}) {
+  const hx = sx * 0.5, hy = sy * 0.5;
+  const bBack  = isoLocal(ox, oy, -hx, -hy, zBase);
+  const bRight = isoLocal(ox, oy,  hx, -hy, zBase);
+  const bFront = isoLocal(ox, oy,  hx,  hy, zBase);
+  const bLeft  = isoLocal(ox, oy, -hx,  hy, zBase);
+
+  const tBack  = [bBack[0],  bBack[1]  - h];
+  const tRight = [bRight[0], bRight[1] - h];
+  const tFront = [bFront[0], bFront[1] - h];
+  const tLeft  = [bLeft[0],  bLeft[1]  - h];
+
+  if (opts.ao && zBase <= 0.5) drawIsoFootprintAO(g, ox, oy, sx, sy, opts.aoAlpha || 0.56);
+
+  // 1. Sol Ön Yüz (Güneş alan sıcak yüzey + tabanda hafif AO kararması)
+  fillFaceWithHatch(
+    g, [tLeft, tFront, bFront, bLeft],
+    pal.lit, 0, INK, 0,
+    { i0: 0, i1: 3, color: pal.rim, w: 0.9 },
+    pal.mid
+  );
+
+  // 2. Sağ Ön Yüz (Gövde öz gölgesi + kesin kırpılmış mürekkep çapraz taraması + hafif soğuk yansıma kenarı)
+  fillFaceWithHatch(
+    g, [tFront, tRight, bRight, bFront],
+    pal.core, opts.hatch || 3.0, INK, 0.48,
+    { i0: 1, i1: 2, color: pal.bounce, w: 0.85 },
+    '#1b162e'
+  );
+
+  // 3. Üst Yüz (En parlak tavan yüzeyi + sol-ön keskin ışık kenarı / rim light)
+  fillFaceWithHatch(
+    g, [tBack, tRight, tFront, tLeft],
+    pal.top, 0, INK, 0,
+    [
+      { i0: 0, i1: 3, color: pal.rim, w: 1.15 },
+      { i0: 3, i1: 2, color: pal.rim, w: 0.9 }
+    ],
+    pal.lit
+  );
+
+  return { bBack, bRight, bFront, bLeft, tBack, tRight, tFront, tLeft };
+}
+
+// GERÇEK 3D İZOMETRİK SİLİNDİR / KONİK GÖVDE (Tam izometrik elips + 5 tonlu silindir gölge + kırpılmış tarama)
+function drawIsoCylinder3D(g, ox, oy, zBase, rBot, rTop, h, pal, opts = {}) {
+  const yBot = oy - zBase;
+  const yTop = yBot - h;
+  const ryBot = rBot * ISO_RATIO;
+  const ryTop = rTop * ISO_RATIO;
+
+  g.save();
+  g.beginPath();
+  g.moveTo(ox - rTop, yTop);
+  g.lineTo(ox + rTop, yTop);
+  g.lineTo(ox + rBot, yBot);
+  g.ellipse(ox, yBot, rBot, ryBot, 0, 0, Math.PI);
+  g.closePath();
+
+  const maxR = Math.max(rBot, rTop);
+  const gr = g.createLinearGradient(ox - maxR, 0, ox + maxR, 0);
+  gr.addColorStop(0.00, pal.rim);
+  gr.addColorStop(0.24, pal.lit);
+  gr.addColorStop(0.54, pal.mid);
+  gr.addColorStop(0.78, pal.core);
+  gr.addColorStop(1.00, pal.bounce);
+  g.fillStyle = gr;
+  g.fill();
+
+  // Kesin kırpılmış tarama (sadece gölge yarısında yoğunlaşır, sıfır taşma)
+  g.clip();
+  const hStep = opts.hatch || 3.1;
+  g.strokeStyle = INK;
+  g.globalAlpha = 0.46;
+  g.lineWidth = 1;
+  g.beginPath();
+  for (let y = yTop - 4; y <= yBot + ryBot + 2; y += hStep) {
+    g.moveTo(ox + maxR * 0.06, y);
+    g.lineTo(ox + maxR + 2, y + 3.8);
+  }
+  g.stroke();
+  // Derin sağ öz gölge şeridi
+  g.globalAlpha = 0.34;
+  g.fillStyle = '#151026';
+  g.fillRect(ox + maxR * 0.36, yTop - 2, maxR * 0.46, h + ryBot + 6);
+
+  // Üstten sarkan başlık/taç altı sert düşme gölgesi
+  if (opts.topShadow) {
+    g.globalAlpha = 0.62;
+    g.fillStyle = '#140f24';
+    g.fillRect(ox - maxR - 2, yTop - 1, maxR * 2 + 4, opts.topShadow);
+  }
+  // Taban temas gölgesi (alt kenar kararması)
+  if (opts.bottomAO) {
+    g.globalAlpha = 0.42;
+    g.fillStyle = INK;
+    g.fillRect(ox - maxR - 2, yBot - 1, maxR * 2 + 4, ryBot + 3);
+  }
+  g.restore();
+
+  // Dış kontur çizgileri
+  g.strokeStyle = INK;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.moveTo(ox - rTop, yTop);
+  g.lineTo(ox - rBot, yBot);
+  g.ellipse(ox, yBot, rBot, ryBot, 0, Math.PI, 0, true);
+  g.lineTo(ox + rTop, yTop);
+  g.stroke();
+
+  // İnce sıcak sol ışık kenarı (Rim Light)
+  g.strokeStyle = pal.rim;
+  g.globalAlpha = 0.72;
+  g.lineWidth = 1;
+  g.beginPath();
+  g.moveTo(ox - rTop + 1.2, yTop + 2);
+  g.lineTo(ox - rBot + 1.2, yBot - 1);
+  g.stroke();
+  g.globalAlpha = 1;
+
+  // İsteğe bağlı üst kapak (kütük / açık sütun üstü için)
+  if (opts.drawTop) {
+    g.save();
+    g.beginPath();
+    g.ellipse(ox, yTop, rTop, ryTop, 0, 0, Math.PI * 2);
+    g.fillStyle = opts.topColor || pal.top;
+    g.fill();
+    g.restore();
+    g.strokeStyle = INK;
+    g.lineWidth = 1.1;
+    g.beginPath();
+    g.ellipse(ox, yTop, rTop, ryTop, 0, 0, Math.PI * 2);
+    g.stroke();
+  }
+}
+
+// GERÇEK 3D TORUS BİLEZİK (Sütun kaide halkası & başlık boynu — eskize birebir uyumlu)
+function drawIsoTorusRing3D(g, ox, oy, zBase, radius, thick, pal) {
+  const yc = oy - zBase - thick * 0.42;
+  const ry = radius * ISO_RATIO;
+
+  // Altına düşen sıkı temas gölgesi
+  g.save();
+  g.fillStyle = 'rgba(12, 8, 22, 0.5)';
+  g.beginPath();
+  g.ellipse(ox + 0.8, oy - zBase + 0.8, radius + 1, ry + 0.7, 0, 0, Math.PI * 2);
+  g.fill();
+
+  // Torus gövdesi
+  g.beginPath();
+  g.ellipse(ox, yc, radius, ry + thick * 0.28, 0, 0, Math.PI * 2);
+  const gr = g.createLinearGradient(ox - radius, yc - ry, ox + radius, yc + ry);
+  gr.addColorStop(0.0, pal.rim);
+  gr.addColorStop(0.32, pal.top);
+  gr.addColorStop(0.62, pal.mid);
+  gr.addColorStop(0.86, pal.core);
+  gr.addColorStop(1.0, pal.bounce);
+  g.fillStyle = gr;
+  g.fill();
+
+  // Sağ yarıda kırpılmış mürekkep taraması
+  g.clip();
+  g.strokeStyle = INK;
+  g.globalAlpha = 0.48;
+  g.lineWidth = 1;
+  for (let x = ox + 0.5; x <= ox + radius + 3; x += 2.6) {
+    g.beginPath();
+    g.moveTo(x, yc - ry - 3);
+    g.lineTo(x + 2.2, yc + ry + 4);
+    g.stroke();
+  }
+  g.restore();
+
+  g.strokeStyle = INK;
+  g.lineWidth = 1.1;
+  g.beginPath();
+  g.ellipse(ox, yc, radius, ry + thick * 0.28, 0, 0, Math.PI * 2);
+  g.stroke();
+}
+
+function bakeSprite(key, w, h, ox, oy, fn) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  fn(g, ox, oy);
+  ATLAS[key] = { canvas: c, w, h, ox, oy };
+}
+
+// === LEAF: 03b_atlas_world.js ===
+// ============================================================================
+// 3B. 3D İZOMETRİK ÖN-PİŞİRİLMİŞ ATLAS (SÜTUN, HARABE, AĞAÇ, KAYA, YAPILAR)
+// ============================================================================
+function buildIsoAtlas() {
+  // 1. KADİM 3D İZOMETRİK TAŞ SÜTUN (Defter eskizine 1:1 uyumlu: kare kaide, torus bilezik, taramalı silindir gövde, ekinus boyun, kare abaküs başlık)
+  bakeSprite('pillar', 64, 96, 32, 78, (g, ox, oy) => {
+    // Kare pahlı alt kaide (z=0..7) + sıkı izometrik Temas AO
+    drawIsoBoxCentered(g, ox, oy, 0, 19, 19, 7, PAL.stone, { ao: true, aoAlpha: 0.62, hatch: 2.8 });
+    // Torus alt bilezik (tam kaide üst merkezinde z=7, sıfır kayma!)
+    drawIsoTorusRing3D(g, ox, oy, 7, 8.8, 4.2, PAL.stone);
+    // Konik 3D Silindirik Gövde (z=10.5..48.5) — sol sıcak rim light, sağ koyu öz gölge + kırpılmış tarama + başlık altı düşme gölgesi
+    drawIsoCylinder3D(g, ox, oy, 10.5, 6.7, 6.1, 38, PAL.stone, { hatch: 3.0, topShadow: 6.5, bottomAO: true });
+    // Flared Ekinus / Üst Boyun Halkası (z=47.5..52)
+    drawIsoTorusRing3D(g, ox, oy, 47.5, 8.6, 4.0, PAL.stoneWarm);
+    // Kare Pahlı Üst Başlık / Abaküs (z=51.5..57.5) — gövdeye tam oturur, havada kalmaz!
+    drawIsoBoxCentered(g, ox, oy, 51.5, 19.5, 19.5, 6, PAL.stone, { hatch: 2.6 });
+    // Başlık çatlak/aşınma detayı (ince mürekkep)
+    g.strokeStyle = INK; g.lineWidth = 0.9; g.globalAlpha = 0.65;
+    g.beginPath(); g.moveTo(ox - 5, oy - 59); g.lineTo(ox - 2, oy - 55); g.lineTo(ox - 3, oy - 52); g.stroke();
+    g.globalAlpha = 1;
+  });
+
+  // 2. KIRIK HARABE DUVARI (Merkezli 3D İzometrik + Kademeli Taş Bloklar + Yosun)
+  bakeSprite('ruin_wall', 66, 66, 33, 50, (g, ox, oy) => {
+    drawIsoFootprintAO(g, ox, oy, 24, 10, 0.56);
+    // Alt ana duvar gövdesi (z=0..18)
+    drawIsoBoxCentered(g, ox, oy, 0, 24, 9.5, 18, PAL.stoneWarm, { hatch: 3.0 });
+    // Sol tarafta yüksek kalan kırık taş blok (z=18..26) — organik harabe silueti
+    const pOff = isoLocal(ox, oy, -4.5, 0, 0);
+    drawIsoBoxCentered(g, pOff[0], pOff[1], 18, 13, 9.5, 8, PAL.stone, { hatch: 2.8 });
+    // Taş derz çizgileri (sol aydınlık yüzde)
+    g.strokeStyle = 'rgba(12, 8, 20, 0.55)'; g.lineWidth = 0.9;
+    const d1 = isoLocal(ox, oy, -11, 4.7, 9), d2 = isoLocal(ox, oy, 11, 4.7, 9);
+    g.beginPath(); g.moveTo(d1[0], d1[1]); g.lineTo(d2[0], d2[1]); g.stroke();
+    // Canlı zümrüt yosun yaması (üstten sol yüze taşan)
+    const m0 = isoLocal(ox, oy, -7, 3.5, 26);
+    g.fillStyle = PAL.foliage.mid; g.fillRect(Math.round(m0[0] - 4), Math.round(m0[1] - 2), 9, 4);
+    g.fillStyle = PAL.foliage.rim; g.fillRect(Math.round(m0[0] - 3), Math.round(m0[1] - 2), 5, 2);
+  });
+
+  // 3. 4 BOYUTLU 3D İZOMETRİK AĞAÇLAR (Fidan, Genç, Orta Boy, Dev Kadim Ağaç)
+  function bakeTree(key, scale, tiers, isAncient = false) {
+    const w = Math.ceil(68 * scale), h = Math.ceil(94 * scale);
+    const ox = Math.floor(w / 2), oy = h - Math.ceil(13 * scale);
+    bakeSprite(key, w, h, ox, oy, (g, cx, cy) => {
+      const rBot = Math.max(2.6, 6.0 * scale);
+      const rTop = Math.max(1.8, 4.1 * scale);
+      const th = 23 * scale;
+
+      // Sıkı zemin Temas AO
+      drawContactAO(g, cx, cy + 0.5, rBot * (isAncient ? 2.25 : 1.75), rBot * (isAncient ? 2.25 : 1.75) * ISO_RATIO, 0.56);
+
+      // İzometrik 3D kök payandaları (sağlam zemin oturumu!)
+      if (isAncient || scale >= 0.95) {
+        fillFaceWithHatch(g, [
+          [cx - rBot * 2.0, cy + 1.5], [cx - rBot * 0.7, cy - 6.5 * scale], [cx + rBot * 0.2, cy + 2.5]
+        ], PAL.bark.lit, 0, INK, 0, { i0: 0, i1: 1, color: PAL.bark.rim });
+        fillFaceWithHatch(g, [
+          [cx + rBot * 0.1, cy - 5.5 * scale], [cx + rBot * 2.1, cy + 1.5], [cx + rBot * 0.4, cy + 3.2]
+        ], PAL.bark.core, 2.6, INK, 0.5);
+      }
+
+      // 3D Konik Silindir Gövde (düz dikdörtgen yerine gerçek silindirik hacim + taç altı gölge)
+      drawIsoCylinder3D(g, cx, cy, 0, rBot, rTop, th, PAL.bark, { hatch: 2.8, topShadow: 5.5 * scale, bottomAO: true });
+
+      // Katmanlı 3D Hacimli Yaprak Taçları (Her katmanda sol-üst sıcak ışık, orta zümrüt, sağ-alt derin öz gölge + kırpılmış tarama)
+      for (let i = 0; i < tiers; i++) {
+        const u = i / Math.max(1, tiers - 1);
+        const rx = (23 - u * 10.5) * scale;
+        const ry = rx * (ISO_RATIO + 0.08);
+        const ty = cy - th * 0.86 - i * (11.2 * scale);
+
+        // Organik 3 küreli 3D hacimli taç silueti
+        const drawCanopyLobe = (lx, ly, lrx, lry, isTop) => {
+          g.save();
+          g.beginPath();
+          g.ellipse(lx, ly, lrx, lry, 0, 0, Math.PI * 2);
+          g.fillStyle = isTop ? '#2a855e' : PAL.foliage.mid;
+          g.fill();
+          g.clip();
+          // Sol-üst sıcak güneşli kubbe
+          g.fillStyle = PAL.foliage.lit;
+          g.beginPath(); g.ellipse(lx - lrx * 0.34, ly - lry * 0.34, lrx * 0.7, lry * 0.64, -0.2, 0, Math.PI * 2); g.fill();
+          // Keskin sıcak ışık kenarı (Rim Light)
+          g.fillStyle = PAL.foliage.rim;
+          g.beginPath(); g.ellipse(lx - lrx * 0.5, ly - lry * 0.5, lrx * 0.34, lry * 0.28, -0.25, 0, Math.PI * 2); g.fill();
+          // Sağ-alt derin soğuk öz gölge (Core Shadow)
+          g.fillStyle = PAL.foliage.core;
+          g.beginPath(); g.ellipse(lx + lrx * 0.42, ly + lry * 0.38, lrx * 0.74, lry * 0.68, 0, 0, Math.PI * 2); g.fill();
+          // Kesin kırpılmış mürekkep taraması (gölge tarafında)
+          g.strokeStyle = INK; g.globalAlpha = 0.42; g.lineWidth = 1;
+          g.beginPath();
+          for (let x = lx - lrx * 0.05; x <= lx + lrx + 6; x += 3.3) {
+            g.moveTo(Math.round(x), Math.round(ly - lry));
+            g.lineTo(Math.round(x - 5.5), Math.round(ly + lry));
+          }
+          g.stroke();
+          g.restore();
+
+          g.strokeStyle = INK; g.lineWidth = 1.1;
+          g.beginPath(); g.ellipse(lx, ly, lrx, lry, 0, 0, Math.PI * 2); g.stroke();
+        };
+
+        drawCanopyLobe(cx + rx * 0.28, ty + ry * 0.14, rx * 0.68, ry * 0.74, false);
+        drawCanopyLobe(cx - rx * 0.26, ty + ry * 0.06, rx * 0.72, ry * 0.76, false);
+        drawCanopyLobe(cx, ty - ry * 0.14, rx * 0.88, ry * 0.88, i === tiers - 1);
+      }
+    });
+  }
+  bakeTree('tree_sapling', 0.48, 2, false);
+  bakeTree('tree_young', 0.74, 3, false);
+  bakeTree('tree_medium', 1.0, 3, false);
+  bakeTree('tree_ancient', 1.38, 4, true);
+
+  // 4. KÜTÜK (Gerçek 3D İzometrik Silindir + Yaş Halkaları + Temas AO)
+  bakeSprite('stump', 28, 22, 14, 15, (g, ox, oy) => {
+    drawContactAO(g, ox, oy + 0.5, 10, 10 * ISO_RATIO, 0.55);
+    drawIsoCylinder3D(g, ox, oy, 0, 7.6, 6.8, 6.5, PAL.bark, {
+      hatch: 2.6, drawTop: true, topColor: '#d4a373', bottomAO: true
+    });
+    g.strokeStyle = '#8c5835'; g.lineWidth = 0.9;
+    g.beginPath(); g.ellipse(ox, oy - 6.5, 4.2, 4.2 * ISO_RATIO, 0, 0, Math.PI * 2); g.stroke();
+  });
+
+  // 5. BÜYÜK YOSUNLU KAYA (5 Yüzeyli Gerçek 3D Çok Yüzeyli İzometrik Kaya)
+  bakeSprite('boulder', 46, 38, 23, 27, (g, ox, oy) => {
+    drawContactAO(g, ox, oy + 1, 16, 16 * ISO_RATIO, 0.58);
+    // Sol aydınlık yan yüzey
+    fillFaceWithHatch(g, [
+      [ox - 15, oy - 4], [ox - 8, oy - 16], [ox + 1, oy - 12], [ox, oy + 4], [ox - 13, oy + 2]
+    ], PAL.rock.lit, 0, INK, 0, [{ i0: 0, i1: 1, color: PAL.rock.rim, w: 1.1 }], PAL.rock.mid);
+    // Sağ derin gölgeli yüzey (soğuk lacivert-mor + kırpılmış tarama)
+    fillFaceWithHatch(g, [
+      [ox + 1, oy - 12], [ox + 14, oy - 6], [ox + 13, oy + 2], [ox, oy + 4]
+    ], PAL.rock.core, 2.8, INK, 0.5, { i0: 1, i1: 2, color: PAL.rock.bounce }, '#18192b');
+    // Üst parlak güneşli yüzey (rim light kenarlı)
+    fillFaceWithHatch(g, [
+      [ox - 8, oy - 16], [ox + 5, oy - 19], [ox + 14, oy - 6], [ox + 1, oy - 12]
+    ], PAL.rock.top, 0, INK, 0, [{ i0: 0, i1: 1, color: PAL.rock.rim, w: 1.15 }, { i0: 0, i1: 3, color: '#cbd5e1', w: 0.9 }], PAL.rock.lit);
+    // Canlı zümrüt yosun örtüsü
+    g.fillStyle = PAL.foliage.mid; g.fillRect(ox - 8, oy - 16, 8, 4);
+    g.fillStyle = PAL.foliage.lit; g.fillRect(ox - 7, oy - 16, 6, 2);
+    g.fillStyle = PAL.foliage.rim; g.fillRect(ox - 6, oy - 16, 3, 1);
+  });
+
+  // 6. OBSİDYEN DAMARI (3D Bazalt Kaide + 4 Çok Yüzeyli Prizmatik Mor-Eflatun Kristal)
+  bakeSprite('obsidian_vein', 48, 52, 24, 41, (g, ox, oy) => {
+    drawIsoFootprintAO(g, ox, oy, 18, 16, 0.6);
+    drawIsoBoxCentered(g, ox, oy, 0, 17, 15, 5, {
+      top: '#443563', lit: '#33264d', mid: '#251a3b', core: '#160e26', bounce: '#31234d', rim: '#a78bfa'
+    }, { hatch: 2.8 });
+    // Arka sol kristal
+    fillFaceWithHatch(g, [[ox - 12, oy - 5], [ox - 14, oy - 24], [ox - 6, oy - 17], [ox - 5, oy - 4]], PAL.obsidian.lit, 0, INK, 0, { i0: 0, i1: 1, color: PAL.obsidian.rim });
+    fillFaceWithHatch(g, [[ox - 6, oy - 17], [ox - 2, oy - 14], [ox - 2, oy - 3], [ox - 5, oy - 4]], PAL.obsidian.core, 2.4);
+    // Ana dev merkez kristal (3D 2 yüzey + keskin beyaz-altın sırt ışığı)
+    fillFaceWithHatch(g, [[ox - 5, oy - 3], [ox - 3, oy - 37], [ox + 3, oy - 26], [ox + 2, oy + 1]], PAL.obsidian.lit, 0, INK, 0, { i0: 0, i1: 1, color: '#ffffff', w: 1.2 }, PAL.obsidian.mid);
+    fillFaceWithHatch(g, [[ox + 3, oy - 26], [ox + 9, oy - 19], [ox + 7, oy], [ox + 2, oy + 1]], PAL.obsidian.core, 2.3, INK, 0.52, { i0: 1, i1: 2, color: '#7c3aed' });
+    // Ön sağ kristal + köz yansıması
+    fillFaceWithHatch(g, [[ox + 5, oy - 4], [ox + 12, oy - 22], [ox + 15, oy - 9], [ox + 10, oy - 1]], PAL.obsidian.mid, 2.6, INK, 0.44, { i0: 0, i1: 1, color: '#e9d5ff' });
+    g.fillStyle = '#f59e0b'; g.fillRect(ox - 1, oy - 14, 2, 2); g.fillRect(ox + 3, oy - 8, 1, 2);
+  });
+
+  // 7. DOĞAL ÇALI ÇIRPI, EĞRELTİ OTU, MEYVE ÇALISI, KURU DAL, ÇAKIL, SAZLIK
+  bakeSprite('bush', 28, 22, 14, 17, (g, ox, oy) => {
+    drawContactAO(g, ox, oy, 10.5, 10.5 * ISO_RATIO, 0.5);
+    g.save(); g.beginPath(); g.ellipse(ox, oy - 6, 10.5, 7.2, 0, 0, Math.PI * 2);
+    g.fillStyle = PAL.foliage.mid; g.fill(); g.clip();
+    g.fillStyle = PAL.foliage.lit; g.beginPath(); g.ellipse(ox - 3.5, oy - 8.5, 6.5, 4.5, -0.2, 0, Math.PI * 2); g.fill();
+    g.fillStyle = PAL.foliage.rim; g.beginPath(); g.ellipse(ox - 5, oy - 9.5, 3, 2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = PAL.foliage.core; g.beginPath(); g.ellipse(ox + 5, oy - 3, 7, 5, 0, 0, Math.PI * 2); g.fill();
+    g.restore(); g.strokeStyle = INK; g.lineWidth = 1.1; g.beginPath(); g.ellipse(ox, oy - 6, 10.5, 7.2, 0, 0, Math.PI * 2); g.stroke();
+  });
+  bakeSprite('berry_bush', 30, 24, 15, 18, (g, ox, oy) => {
+    g.drawImage(ATLAS.bush.canvas, 1, 1);
+    [[-5, -9], [1, -10], [5, -6], [-2, -4]].forEach(([bx, by]) => {
+      g.fillStyle = INK; g.fillRect(ox + bx - 1, oy + by - 1, 4, 4);
+      g.fillStyle = '#f43f5e'; g.fillRect(ox + bx, oy + by, 2.5, 2.5);
+      g.fillStyle = '#fef08a'; g.fillRect(ox + bx, oy + by, 1, 1);
+    });
+  });
+  bakeSprite('fern', 22, 14, 11, 11, (g, ox, oy) => {
+    drawContactAO(g, ox, oy, 7, 7 * ISO_RATIO, 0.35);
+    g.strokeStyle = '#2d8a5e'; g.lineWidth = 1.6;
+    [[-8, -5], [-4, -8], [4, -8], [8, -4]].forEach(([fx, fy]) => {
+      g.beginPath(); g.moveTo(ox, oy); g.lineTo(ox + fx, oy + fy); g.stroke();
+    });
+    g.fillStyle = PAL.foliage.rim; g.fillRect(ox - 4, oy - 6, 2, 2); g.fillRect(ox + 2, oy - 5, 2, 2);
+  });
+  bakeSprite('twig', 18, 12, 9, 7, (g, ox, oy) => {
+    drawContactAO(g, ox, oy + 1, 6, 3, 0.4);
+    g.strokeStyle = INK; g.lineWidth = 3; g.beginPath(); g.moveTo(ox - 6, oy + 1); g.lineTo(ox + 6, oy - 3); g.stroke();
+    g.strokeStyle = PAL.wood.lit; g.lineWidth = 1.6; g.beginPath(); g.moveTo(ox - 6, oy + 1); g.lineTo(ox + 6, oy - 3); g.stroke();
+    g.beginPath(); g.moveTo(ox, oy - 1); g.lineTo(ox + 2, oy - 5); g.stroke();
+  });
+  bakeSprite('pebble', 18, 12, 9, 8, (g, ox, oy) => {
+    drawContactAO(g, ox, oy + 0.5, 6, 3.4, 0.42);
+    g.fillStyle = INK; g.fillRect(ox - 6, oy - 3, 7, 4); g.fillRect(ox + 1, oy - 1, 5, 3);
+    g.fillStyle = PAL.rock.top; g.fillRect(ox - 5, oy - 2, 4, 2);
+    g.fillStyle = PAL.rock.core; g.fillRect(ox - 1, oy - 2, 2, 2);
+    g.fillStyle = PAL.rock.rim; g.fillRect(ox + 2, oy, 3, 1);
+  });
+  bakeSprite('reed', 14, 22, 7, 19, (g, ox, oy) => {
+    g.strokeStyle = '#368056'; g.lineWidth = 1.3;
+    g.beginPath(); g.moveTo(ox - 2, oy); g.lineTo(ox - 4, oy - 15); g.moveTo(ox + 1, oy); g.lineTo(ox + 3, oy - 13); g.stroke();
+    g.fillStyle = '#783f26'; g.fillRect(ox - 5, oy - 15, 2, 4); g.fillRect(ox + 2, oy - 13, 2, 4);
+  });
+
+  // 8. İNŞA EDİLEBİLİR GERÇEK 3D İZOMETRİK YAPILAR (Merkezli, AO & Hacim Gölgeli)
+  bakeSprite('campfire', 38, 28, 19, 17, (g, ox, oy) => {
+    drawContactAO(g, ox, oy, 14, 14 * ISO_RATIO, 0.55);
+    // 3D taş halkası
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const sx = ox + Math.cos(a) * 11, sy = oy + Math.sin(a) * 11 * ISO_RATIO;
+      const lit = Math.cos(a) < 0.25;
+      g.fillStyle = INK; g.fillRect(Math.round(sx - 3), Math.round(sy - 3), 6, 5);
+      g.fillStyle = lit ? PAL.rock.top : PAL.rock.core; g.fillRect(Math.round(sx - 2), Math.round(sy - 2), 4, 3);
+      if (lit) { g.fillStyle = PAL.rock.rim; g.fillRect(Math.round(sx - 2), Math.round(sy - 2), 2, 1); }
+    }
+    // Çapraz 3D kütükler + köz yatağı
+    g.fillStyle = '#451a14'; g.beginPath(); g.ellipse(ox, oy, 6.5, 6.5 * ISO_RATIO, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = PAL.wood.lit; g.fillRect(ox - 6, oy - 2, 12, 3);
+    g.fillStyle = PAL.wood.core; g.fillRect(ox - 2, oy - 4, 4, 7);
+    g.fillStyle = '#f97316'; g.fillRect(ox - 2, oy - 1, 4, 2);
+  });
+
+  bakeSprite('chest', 42, 36, 21, 26, (g, ox, oy) => {
+    drawIsoBoxCentered(g, ox, oy, 0, 14, 10, 8, PAL.wood, { ao: true, hatch: 2.6 });
+    // 3D kapak katmanı
+    drawIsoBoxCentered(g, ox, oy, 8, 14.8, 10.6, 3.5, {
+      top: '#c98e5b', lit: '#9e653a', mid: '#6e4126', core: '#331921', bounce: '#4d2730', rim: '#f7d88b'
+    }, { hatch: 2.6 });
+    // Altın kilit (ön-sol yüzey merkezinde)
+    const lock = isoLocal(ox, oy, 0, 5.4, 7.5);
+    g.fillStyle = INK; g.fillRect(Math.round(lock[0] - 2), Math.round(lock[1] - 2), 4, 5);
+    g.fillStyle = '#f7d88b'; g.fillRect(Math.round(lock[0] - 1), Math.round(lock[1] - 1), 2, 3);
+  });
+
+  bakeSprite('lantern', 36, 54, 18, 46, (g, ox, oy) => {
+    drawIsoBoxCentered(g, ox, oy, 0, 9, 9, 4.5, PAL.stone, { ao: true, hatch: 2.6 });
+    drawIsoCylinder3D(g, ox, oy, 4.5, 2.1, 1.8, 34, PAL.wood, { hatch: 2.5 });
+    // Üst kol & 3D fener kafesi
+    g.fillStyle = INK; g.fillRect(ox - 1, oy - 39, 12, 3);
+    g.fillStyle = PAL.iron.lit; g.fillRect(ox, oy - 38, 10, 1);
+    g.fillStyle = INK; g.fillRect(ox + 6, oy - 36, 8, 10);
+    g.fillStyle = '#f59e0b'; g.fillRect(ox + 7, oy - 35, 6, 8);
+    g.fillStyle = '#fef08a'; g.fillRect(ox + 8, oy - 34, 3, 5);
+  });
+
+  bakeSprite('stone_wall', 48, 44, 24, 32, (g, ox, oy) => {
+    drawIsoBoxCentered(g, ox, oy, 0, 18, 11, 16, PAL.stone, { ao: true, hatch: 2.8 });
+    // Üst mazgal taşları
+    const c1 = isoLocal(ox, oy, -4.5, 0, 0), c2 = isoLocal(ox, oy, 4.5, 0, 0);
+    drawIsoBoxCentered(g, c1[0], c1[1], 16, 6.5, 10.5, 3.5, PAL.stoneWarm, { hatch: 2.6 });
+    drawIsoBoxCentered(g, c2[0], c2[1], 16, 6.5, 10.5, 3.5, PAL.stoneWarm, { hatch: 2.6 });
+  });
+
+  bakeSprite('altar', 60, 66, 30, 50, (g, ox, oy) => {
+    drawIsoBoxCentered(g, ox, oy, 0, 22, 22, 6, {
+      top: '#6e5285', lit: '#533b66', mid: '#3a274a', core: '#1d1229', bounce: '#36224a', rim: '#e9d5ff'
+    }, { ao: true, aoAlpha: 0.62, hatch: 2.8 });
+    drawIsoBoxCentered(g, ox, oy, 6, 15, 15, 13, PAL.crimson, { hatch: 2.6 });
+    drawIsoBoxCentered(g, ox, oy, 19, 17, 17, 3.5, PAL.stone, { hatch: 2.6 });
+    // Rünik altın ışık çekirdeği
+    g.fillStyle = '#f7d88b'; g.fillRect(ox - 2, oy - 27, 4, 2);
+    g.fillStyle = '#d8b4fe'; g.fillRect(ox - 1, oy - 35, 2, 8);
+  });
+}
+
+// === LEAF: 04_chunks.js ===
+// ============================================================================
+// 4. SINIRSIZ 3D İZOMETRİK CHUNK AKIŞI (ÇÖKÜK DERE KIYILARI, CANLI PALET, MAX 20 CHUNK)
+// ============================================================================
+const CHUNK_TILES = 12;
+const TILE_W = 32;
+const CHUNK_SIZE = CHUNK_TILES * TILE_W; // 384 world units
+const chunkCache = new Map();
+const chunkEdits = new Map();
+const exploredChunks = new Set();
+
+function getChunkKey(cx, cy) { return `${cx},${cy}`; }
+
+function getOrBuildChunk(cx, cy) {
+  const key = getChunkKey(cx, cy);
+  if (chunkCache.has(key)) {
+    const c = chunkCache.get(key);
+    c.lastUsed = state.time;
+    return c;
+  }
+  exploredChunks.add(key);
+
+  const cw = Math.ceil(CHUNK_SIZE * 2 * ISO_X) + 12;
+  const ch = Math.ceil(CHUNK_SIZE * 2 * ISO_Y) + 18;
+  const oxPx = cw * 0.5, oyPx = 8;
+  const tc = document.createElement('canvas'); tc.width = cw; tc.height = ch;
+  const g = tc.getContext('2d'); g.imageSmoothingEnabled = false;
+
+  const baseWx = cx * CHUNK_SIZE, baseWy = cy * CHUNK_SIZE;
+  const waterTiles = [];
+
+  for (let ty = 0; ty < CHUNK_TILES; ty++) {
+    for (let tx = 0; tx < CHUNK_TILES; tx++) {
+      const wx = baseWx + tx * TILE_W, wy = baseWy + ty * TILE_W;
+      const s = sampleWorld(wx + 16, wy + 16);
+      const n = hash2(wx >> 4, wy >> 4);
+      const sx = oxPx + isoX(tx * TILE_W, ty * TILE_W);
+      const sy = oyPx + isoY(tx * TILE_W, ty * TILE_W);
+      const hw = TILE_W * ISO_X + 0.7;
+      const hh = TILE_W * ISO_Y + 0.5;
+
+      // 3D Çökük Akarsu Yatağı (Su z = -3.5 aşağıda, kıyı kesiti görünür!)
+      if (s.isWater) {
+        const drop = 4;
+        const wCol = n > 0.55 ? '#1c6b8c' : (n > 0.25 ? '#155675' : '#104461');
+        waterTiles.push({ wx: wx + 16, wy: wy + 16 });
+
+        // Arka sol (tx-1) ve arka sağ (ty-1) kara ise 3D toprak kıyı duvarı çiz
+        const nNorth = sampleWorld(wx + 16, wy - 16);
+        const nWest = sampleWorld(wx - 16, wy + 16);
+        if (!nNorth.isWater) {
+          g.fillStyle = '#4f3a2c'; // Sol-üstten ışık alan kıyı kesiti
+          g.beginPath();
+          g.moveTo(sx, sy); g.lineTo(sx + hw, sy + hh);
+          g.lineTo(sx + hw, sy + hh + drop); g.lineTo(sx, sy + drop);
+          g.closePath(); g.fill();
+        }
+        if (!nWest.isWater) {
+          g.fillStyle = '#291e2b'; // Gölgeli kıyı kesiti
+          g.beginPath();
+          g.moveTo(sx, sy); g.lineTo(sx - hw, sy + hh);
+          g.lineTo(sx - hw, sy + hh + drop); g.lineTo(sx, sy + drop);
+          g.closePath(); g.fill();
+        }
+
+        // Çökük su yüzeyi elması
+        g.fillStyle = wCol;
+        g.beginPath();
+        g.moveTo(sx, sy + drop);
+        g.lineTo(sx + hw, sy + hh + drop);
+        g.lineTo(sx, sy + hh * 2 + drop);
+        g.lineTo(sx - hw, sy + hh + drop);
+        g.closePath();
+        g.fill();
+        // Kıyı köpük/yansıma çizgisi
+        if (!nNorth.isWater) {
+          g.strokeStyle = 'rgba(186, 230, 253, 0.35)'; g.lineWidth = 1;
+          g.beginPath(); g.moveTo(sx, sy + drop + 1); g.lineTo(sx + hw - 2, sy + hh + drop); g.stroke();
+        }
+        continue;
+      }
+
+      // Canlı, zengin koyu fantezi zemin renkleri (sıcak-soğuk kontrastlı)
+      let col = '#225946';
+      if (s.isBridge) col = '#96613a';
+      else if (s.isRoad) {
+        col = n > 0.66 ? '#b08456' : (n > 0.32 ? '#946c44' : '#785637');
+      } else if (s.biome === 'obsidian') {
+        col = n > 0.65 ? '#2e224a' : (n > 0.28 ? '#23193b' : '#19112b');
+      } else if (s.biome === 'ruins') {
+        col = n > 0.65 ? '#55506e' : (n > 0.30 ? '#444059' : '#353147');
+      } else if (s.isBank) {
+        col = n > 0.52 ? '#4d7d52' : '#396647';
+      } else {
+        col = n > 0.72 ? '#3d8056' : (n > 0.36 ? '#2a664a' : '#1e4f3e');
+      }
+
+      const lift = s.isBridge ? -2 : 0;
+      // 3D Köprü alt kalınlık yüzeyi (suya derinlik hissi verir)
+      if (s.isBridge) {
+        g.fillStyle = '#4a2a1a';
+        g.beginPath();
+        g.moveTo(sx - hw, sy + hh + lift); g.lineTo(sx, sy + hh * 2 + lift);
+        g.lineTo(sx, sy + hh * 2 + 4); g.lineTo(sx - hw, sy + hh + 4);
+        g.closePath(); g.fill();
+        g.fillStyle = '#291518';
+        g.beginPath();
+        g.moveTo(sx, sy + hh * 2 + lift); g.lineTo(sx + hw, sy + hh + lift);
+        g.lineTo(sx + hw, sy + hh + 4); g.lineTo(sx, sy + hh * 2 + 4);
+        g.closePath(); g.fill();
+      }
+
+      // İzometrik karo elması
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(sx, sy + lift);
+      g.lineTo(sx + hw, sy + hh + lift);
+      g.lineTo(sx, sy + hh * 2 + lift);
+      g.lineTo(sx - hw, sy + hh + lift);
+      g.closePath();
+      g.fill();
+
+      // 3D izometrik zemin derinlik detayları (taş derzler, sıcak ışık yamaları, kırık patika kenarları)
+      if (s.isBridge) {
+        g.strokeStyle = '#3b2013'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(sx - 11, sy + 11); g.lineTo(sx + 11, sy + 20); g.stroke();
+        g.strokeStyle = '#d49e6a'; g.beginPath(); g.moveTo(sx - 10, sy + 9); g.lineTo(sx + 10, sy + 18); g.stroke();
+      } else if (s.isRoad) {
+        if (n > 0.55) { g.fillStyle = '#3d8056'; g.fillRect(Math.round(sx - 7), Math.round(sy + 12), 4, 2); }
+        if (n < 0.36) { g.fillStyle = '#5c3f28'; g.fillRect(Math.round(sx + 2), Math.round(sy + 16), 4, 2); }
+        if (n > 0.78) { g.fillStyle = '#d6b081'; g.fillRect(Math.round(sx - 2), Math.round(sy + 10), 3, 1); }
+      } else if (s.biome === 'ruins') {
+        // Kadim taş döşeme izometrik derzleri (3D perspektifi net hissettirir!)
+        g.strokeStyle = 'rgba(20, 16, 34, 0.36)'; g.lineWidth = 0.85;
+        g.beginPath(); g.moveTo(sx, sy + hh * 2); g.lineTo(sx + hw, sy + hh); g.stroke();
+        g.strokeStyle = 'rgba(226, 213, 188, 0.16)';
+        g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx - hw, sy + hh); g.stroke();
+        if (n > 0.72) { g.fillStyle = '#4eb369'; g.fillRect(Math.round(sx - 5), Math.round(sy + 13), 4, 2); }
+      } else if (s.biome === 'obsidian') {
+        if (n > 0.78) { g.fillStyle = '#a855f7'; g.fillRect(Math.round(sx - 3), Math.round(sy + 14), 5, 1); }
+        else if (n < 0.14) { g.fillStyle = '#f97316'; g.fillRect(Math.round(sx + 2), Math.round(sy + 15), 2, 1); }
+      } else {
+        if (n > 0.76) { g.fillStyle = '#6ad178'; g.fillRect(Math.round(sx - 3), Math.round(sy + 13), 4, 1); }
+        else if (n < 0.08 && s.biome === 'forest') { g.fillStyle = '#fde047'; g.fillRect(Math.round(sx + 3), Math.round(sy + 14), 2, 2); }
+      }
+    }
+  }
+
+  // Chunk objelerini & doğal çalı-çırpı/dal/çakılları yerleştir
+  const edits = chunkEdits.get(key) || {};
+  const nodes = [];
+  let nid = 0;
+
+  for (let i = 0; i < 28; i++) {
+    const rx = baseWx + Math.floor(hash2(cx * 31 + i, cy * 17 + 5) * (CHUNK_SIZE - 36) + 18);
+    const ry = baseWy + Math.floor(hash2(cx * 19 + 7, cy * 29 + i) * (CHUNK_SIZE - 36) + 18);
+    if (Math.hypot(rx, ry) < 76) continue;
+    const s = sampleWorld(rx, ry);
+    if (s.isWater || s.isBridge) continue;
+    if (s.isRoad) {
+      if (i % 9 === 0) nodes.push({ id: `${key}_${nid++}`, type: 'pebble', x: rx, y: ry, hp: 1, r: 8, shake: 0, depleted: !!edits[`${key}_${nid - 1}`] });
+      continue;
+    }
+
+    const r = hash2(rx, ry);
+    let type = 'fern', hp = 1, rad = 10;
+    if (s.isBank && r < 0.45) { type = 'reed'; hp = 9999; rad = 6; }
+    else if (r < 0.16) { type = 'twig'; hp = 1; rad = 8; }
+    else if (r < 0.30) { type = 'pebble'; hp = 1; rad = 8; }
+    else if (r < 0.42) { type = 'fern'; hp = 9999; rad = 6; }
+    else if (r < 0.50) { type = 'bush'; hp = 9999; rad = 9; }
+    else if (r < 0.58) { type = 'berry_bush'; hp = 1; rad = 10; }
+    else if (s.biome === 'obsidian') {
+      if (r < 0.78) { type = 'obsidian_vein'; hp = 56; rad = 14; }
+      else { type = 'boulder'; hp = 50; rad = 14; }
+    } else if (s.biome === 'ruins') {
+      if (r < 0.74) { type = 'pillar'; hp = 9999; rad = 13; }
+      else if (r < 0.88) { type = 'ruin_wall'; hp = 9999; rad = 14; }
+      else { type = 'boulder'; hp = 50; rad = 14; }
+    } else {
+      if (r < 0.65) { type = 'tree_sapling'; hp = 20; rad = 8; }
+      else if (r < 0.76) { type = 'tree_young'; hp = 36; rad = 11; }
+      else if (r < 0.88) { type = 'tree_medium'; hp = 48; rad = 13; }
+      else if (r < 0.94) { type = 'tree_ancient'; hp = 72; rad = 17; }
+      else { type = 'boulder'; hp = 50; rad = 14; }
+    }
+    const id = `${key}_${nid++}`;
+    nodes.push({ id, type, x: rx, y: ry, hp, maxHp: hp, r: rad, shake: 0, depleted: !!edits[id] });
+  }
+
+  // Başlangıç çevresine garanti dal, çakıl ve 3D izometrik harabe/kaya referansları
+  if (cx === 0 && cy === 0) {
+    [
+      [55, 20, 'twig'], [70, 50, 'twig'], [35, 72, 'twig'],
+      [-48, 35, 'pebble'], [-65, 60, 'pebble'], [-30, 80, 'pebble'],
+      [88, -20, 'berry_bush'], [-82, -32, 'pillar'], [-48, -68, 'ruin_wall'], [78, -58, 'boulder']
+    ].forEach(([gx, gy, gt], idx) => {
+      const id = `start_${idx}`;
+      const isSolid = gt === 'pillar' || gt === 'ruin_wall';
+      const hp = isSolid ? 9999 : (gt === 'boulder' ? 50 : 1);
+      nodes.push({ id, type: gt, x: gx, y: gy, hp, maxHp: hp, r: isSolid ? 13 : (gt === 'boulder' ? 14 : 10), shake: 0, depleted: !!edits[id] });
+    });
+  }
+
+  // Harabelerde Malakor Ayin Sunağı
+  if (Math.abs(cx) + Math.abs(cy) >= 2 && hash2(cx * 13, cy * 23) > 0.84) {
+    const sx = baseWx + CHUNK_SIZE * 0.5, sy = baseWy + CHUNK_SIZE * 0.5;
+    if (!sampleWorld(sx, sy).isWater) nodes.push({ id: `${key}_altar`, type: 'altar', x: sx, y: sy, hp: 9999, r: 18, shake: 0, depleted: false });
+  }
+
+  const chunk = { cx, cy, key, terrain: tc, oxPx, oyPx, baseWx, baseWy, nodes, waterTiles, lastUsed: state.time };
+  chunkCache.set(key, chunk);
+
+  if (chunkCache.size > 20) {
+    let oldestK = null, oldestT = Infinity;
+    for (const [k, v] of chunkCache) if (v.lastUsed < oldestT) { oldestT = v.lastUsed; oldestK = k; }
+    if (oldestK) chunkCache.delete(oldestK);
+  }
+  return chunk;
+}
+
+// === LEAF: 05_audio.js ===
+// ============================================================================
+// 5. PROSEDÜREL WEB AUDIO SFX & GOTİK FON MÜZİĞİ
+// ============================================================================
+const AudioEngine = (() => {
+  let ac = null, sfxGain = null, musGain = null, musFilter = null, noiseBuf = null;
+  let sfxOn = true, musOn = true, musState = 'day', stepIdx = 0;
+  const ARP_DAY = [146.83, 174.61, 220.0, 261.63, 293.66, 220.0, 174.61, 164.81];
+  const ARP_NIGHT = [146.83, 155.56, 220.0, 233.08, 174.61, 155.56, 146.83, 110.0];
+
+  function ensure() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ac = new AC();
+      const len = ac.sampleRate * 2;
+      noiseBuf = ac.createBuffer(1, len, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+
+      sfxGain = ac.createGain(); sfxGain.gain.value = sfxOn ? 0.65 : 0; sfxGain.connect(ac.destination);
+      musFilter = ac.createBiquadFilter(); musFilter.type = 'lowpass'; musFilter.frequency.value = 1350;
+      musGain = ac.createGain(); musGain.gain.value = musOn ? 0.28 : 0;
+      musGain.connect(musFilter); musFilter.connect(ac.destination);
+
+      [[73.42, 'sawtooth', 0.05], [110.0, 'triangle', 0.04]].forEach(([f, tp, v]) => {
+        const o = ac.createOscillator(); o.type = tp; o.frequency.value = f;
+        const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 260;
+        const g = ac.createGain(); g.gain.value = v;
+        o.connect(lp); lp.connect(g); g.connect(musGain); o.start();
+      });
+
+      setInterval(() => {
+        if (!ac || ac.state !== 'running' || !musOn) return;
+        const t = ac.currentTime, step = stepIdx++ % 16;
+        if (musState === 'day' && step % 4 === 0) {
+          const o = ac.createOscillator(); o.type = 'triangle'; o.frequency.value = ARP_DAY[(step / 2) % ARP_DAY.length];
+          const g = ac.createGain(); g.gain.setValueAtTime(0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+          o.connect(g); g.connect(musGain); o.start(t); o.stop(t + 0.9);
+        } else if (musState === 'night' && step % 2 === 0) {
+          const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = ARP_NIGHT[(step / 2) % ARP_NIGHT.length];
+          const g = ac.createGain(); g.gain.setValueAtTime(0.05, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          o.connect(g); g.connect(musGain); o.start(t); o.stop(t + 0.6);
+        } else if (musState === 'combat' && (step % 4 === 0 || step === 6)) {
+          const k = ac.createOscillator(); k.type = 'sine'; k.frequency.setValueAtTime(86, t); k.frequency.exponentialRampToValueAtTime(34, t + 0.2);
+          const kg = ac.createGain(); kg.gain.setValueAtTime(0.22, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          k.connect(kg); kg.connect(musGain); k.start(t); k.stop(t + 0.26);
+        }
+      }, 250);
+    }
+    if (ac.state === 'suspended') ac.resume();
+    return ac;
+  }
+
+  function tone(c, f1, f2, dur, vol, tp = 'sine') {
+    const t = c.currentTime, o = c.createOscillator(); o.type = tp;
+    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(sfxGain); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(c, f1, f2, dur, vol, q = 2.2) {
+    const t = c.currentTime, s = c.createBufferSource(); s.buffer = noiseBuf;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(sfxGain); s.start(t, Math.random(), dur + 0.03);
+  }
+
+  function play(type) {
+    if (!sfxOn) return;
+    const c = ensure();
+    if (type === 'gather') { tone(c, 520, 740, 0.08, 0.12, 'triangle'); }
+    else if (type === 'wood') { tone(c, 150, 68, 0.1, 0.24, 'triangle'); noise(c, 840, 280, 0.07, 0.16, 2); }
+    else if (type === 'stone') { tone(c, 480, 210, 0.08, 0.17, 'triangle'); noise(c, 2400, 700, 0.08, 0.18, 3); }
+    else if (type === 'dull') { tone(c, 105, 55, 0.08, 0.18, 'triangle'); }
+    else if (type === 'build') { tone(c, 145, 65, 0.15, 0.24, 'triangle'); tone(c, 340, 510, 0.14, 0.12); }
+    else if (type === 'slash1') { noise(c, 2200, 460, 0.1, 0.19, 2.5); tone(c, 540, 260, 0.09, 0.09); }
+    else if (type === 'slash3') { tone(c, 155, 44, 0.22, 0.28); noise(c, 2800, 260, 0.18, 0.22, 1.6); }
+    else if (type === 'parry') { tone(c, 880, 820, 0.46, 0.22); tone(c, 1320, 1240, 0.34, 0.14, 'triangle'); }
+    else if (type === 'dash') { noise(c, 320, 1600, 0.11, 0.14, 2.6); }
+    else if (type === 'throw') { noise(c, 1400, 2500, 0.11, 0.13, 3.6); tone(c, 760, 520, 0.11, 0.09); }
+    else if (type === 'recall') { noise(c, 500, 2600, 0.15, 0.16, 3); tone(c, 620, 960, 0.16, 0.13); }
+    else if (type === 'arcane') { tone(c, 520, 840, 0.2, 0.13); noise(c, 1200, 2400, 0.16, 0.09, 4); }
+    else if (type === 'hit') { tone(c, 130, 46, 0.1, 0.2); noise(c, 1100, 340, 0.07, 0.12, 2.6); }
+    else if (type === 'hurt') { tone(c, 135, 38, 0.2, 0.28); }
+    else if (type === 'flask') { tone(c, 520, 760, 0.3, 0.14); }
+    else if (type === 'book') { noise(c, 900, 400, 0.12, 0.14, 1.5); }
+    else if (type === 'bell') { [146.8, 220, 293.6].forEach((f, i) => tone(c, f, f * 0.98, 2.2, 0.14 / (i + 1))); }
+    else if (type === 'inkDeath') {
+      [146.8, 110].forEach(f => tone(c, f, f * 0.85, 2.6, 0.18, 'sine'));
+      setTimeout(() => { if (sfxOn && ac) tone(ac, 980, 420, 0.22, 0.14, 'triangle'); }, 580);
+    }
+  }
+
+  return {
+    ensure, play,
+    setMusicState(st) {
+      musState = st;
+      if (ac && musFilter) musFilter.frequency.setTargetAtTime(st === 'death' ? 220 : (st === 'combat' ? 2400 : 1250), ac.currentTime, 0.3);
+    },
+    toggleMusic() { musOn = !musOn; if (musGain && ac) musGain.gain.setTargetAtTime(musOn ? 0.28 : 0, ac.currentTime, 0.15); return musOn; },
+    toggleSfx() { sfxOn = !sfxOn; if (sfxGain && ac) sfxGain.gain.setTargetAtTime(sfxOn ? 0.65 : 0, ac.currentTime, 0.05); return sfxOn; }
+  };
+})();
+
+// === LEAF: 06_entities_draw.js ===
+// ============================================================================
+// 6. KAHRAMAN, VERLET PELERİN, EKİPMAN & HACİMSEL YÖNLÜ GÖLGELİ VARLIKLAR
+// ============================================================================
+const CloakSim = {
+  nodes: Array.from({ length: 6 }, (_, i) => ({ x: 0, y: i * 3, ox: 0, oy: i * 3 })),
+  reset(sx, sy) {
+    for (let i = 0; i < this.nodes.length; i++) {
+      this.nodes[i].x = sx; this.nodes[i].y = sy - 18 + i * 3;
+      this.nodes[i].ox = this.nodes[i].x; this.nodes[i].oy = this.nodes[i].y;
+    }
+  },
+  update(sx, sy, svx, svy, time, dashTimer, slumped = false) {
+    const n = this.nodes;
+    n[0].x = sx; n[0].y = slumped ? sy - 8 : sy - 18;
+    const wx = slumped ? 0 : (Math.sin(time * 3.8) * 0.28 - svx * (dashTimer > 0 ? 0.036 : 0.015));
+    const wy = slumped ? 0.78 : (dashTimer > 0 ? 0.08 : (0.4 - svy * 0.009));
+    for (let i = 1; i < n.length; i++) {
+      const dx = (n[i].x - n[i].ox) * 0.82, dy = (n[i].y - n[i].oy) * 0.82;
+      n[i].ox = n[i].x; n[i].oy = n[i].y;
+      n[i].x += dx + wx * (i * 0.26); n[i].y += dy + wy;
+      if (slumped && n[i].y > sy + 1) n[i].y = sy + 1;
+    }
+    const seg = dashTimer > 0 ? 4.2 : 3.2;
+    for (let it = 0; it < 2; it++) {
+      for (let i = 1; i < n.length; i++) {
+        const dx = n[i].x - n[i - 1].x, dy = n[i].y - n[i - 1].y;
+        const d = Math.hypot(dx, dy) || 1, diff = (d - seg) / d;
+        n[i].x -= dx * diff; n[i].y -= dy * diff;
+      }
+    }
+  }
+};
+
+function drawEquippedTool(g, x, y, rot, slot, empowered = false) {
+  g.save();
+  g.translate(Math.round(x), Math.round(y));
+  g.rotate(rot);
+  if (slot === 2) {
+    // TAŞ BALTA
+    g.fillStyle = INK; g.fillRect(-3, -1.5, 13, 3); g.fillStyle = PAL.wood.lit; g.fillRect(-2, -1, 11, 2);
+    g.fillStyle = INK; g.fillRect(6, -6, 6, 7); g.fillStyle = PAL.iron.lit; g.fillRect(7, -5, 4, 5);
+    g.fillStyle = PAL.iron.rim; g.fillRect(10, -5, 1, 5);
+  } else if (slot === 3) {
+    // TAŞ KAZMA
+    g.fillStyle = INK; g.fillRect(-3, -1.5, 13, 3); g.fillStyle = PAL.wood.lit; g.fillRect(-2, -1, 11, 2);
+    g.fillStyle = INK; g.fillRect(7, -7, 4, 14); g.fillStyle = PAL.iron.lit; g.fillRect(8, -6, 2, 12);
+    g.fillStyle = PAL.iron.rim; g.fillRect(9, -6, 1, 3); g.fillRect(9, 3, 1, 3);
+  } else {
+    // ÜÇGEN OBSİDYEN HANÇER
+    g.fillStyle = INK; g.fillRect(-5, -2, 6, 4);
+    g.fillStyle = PAL.iron.top; g.fillRect(-5, -1, 2, 2);
+    g.fillStyle = PAL.wood.lit; g.fillRect(-3, -1, 3, 2);
+    g.fillStyle = INK; g.beginPath(); g.moveTo(0, -4.5); g.lineTo(13, 0); g.lineTo(0, 4.5); g.closePath(); g.fill();
+    g.fillStyle = empowered ? '#9333ea' : '#4c1d95';
+    g.beginPath(); g.moveTo(1, -3.2); g.lineTo(11.5, 0); g.lineTo(1, 0); g.closePath(); g.fill();
+    g.fillStyle = '#1b0933';
+    g.beginPath(); g.moveTo(1, 0); g.lineTo(11.5, 0); g.lineTo(1, 3.2); g.closePath(); g.fill();
+    g.fillStyle = empowered ? '#fde047' : '#e9d5ff'; g.fillRect(2, -0.5, 7, 1);
+  }
+  g.restore();
+}
+
+function drawHeroIso(g, sx, sy, opts) {
+  const {
+    angle = Math.PI * 0.5, speed = 0, time = 0,
+    atkTimer = 0, comboStep = 0, dashTimer = 0, parryTimer = 0,
+    kneel = false, dissolve = 0, fracture = 0, counterBuff = 0,
+    equipSlot = 1, previewMode = false
+  } = opts;
+  if (dissolve >= 0.99) return;
+
+  const facingBack = Math.sin(angle) < -0.15;
+  const rightX = -Math.sin(angle);
+  const s = Math.sin(angle) >= 0 ? 1 : -1;
+  const x = Math.round(sx), y = Math.round(sy);
+  const bob = kneel ? 5 : (speed > 0.1 ? -Math.round(Math.abs(Math.sin(time * 12)) * 2.2) : Math.round(Math.sin(time * 3.5) * 0.5));
+  const stride = speed > 0.1 ? Math.round(Math.sin(time * 12) * 3.5) : 0;
+
+  // Sıkı Temas Gölgesi (Contact AO) — Stüdyoda ayrıca yönlü açılı gölge çizilir
+  if (dissolve < 0.85) {
+    if (previewMode) drawDirectionalShadow(g, x, y + 1, 9, kneel ? 16 : 30, 0.34);
+    drawContactAO(g, x, y + 1, 8.5, 8.5 * ISO_RATIO, 0.62);
+  }
+
+  g.save();
+  if (dissolve > 0) {
+    const topClip = y - 36 + dissolve * 38;
+    g.beginPath(); g.rect(x - 30, topClip, 60, 48); g.clip();
+  }
+
+  const drawCloak = () => {
+    const pts = previewMode
+      ? Array.from({ length: 6 }, (_, i) => ({ x: x - Math.cos(angle) * (dashTimer > 0 ? 3.5 : 1.2) * i, y: y - 18 + i * (dashTimer > 0 ? 1.6 : 3.2) }))
+      : CloakSim.nodes;
+    g.fillStyle = INK;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const w = Math.round(5 + i * 1.15);
+      g.fillRect(Math.round(pts[i].x - w - 1), Math.round(pts[i].y), w * 2 + 2, 4);
+    }
+    for (let i = 0; i < pts.length - 1; i++) {
+      const w = Math.round(5 + i * 1.15);
+      // Sol sıcak ışık kenarı -> orta bordo -> sağ soğuk derin öz gölge
+      g.fillStyle = i % 2 === 0 ? '#8c3733' : '#732b28';
+      g.fillRect(Math.round(pts[i].x - w), Math.round(pts[i].y), w * 2, 3);
+      g.fillStyle = '#c46858'; // Sol rim light şeridi
+      g.fillRect(Math.round(pts[i].x - w), Math.round(pts[i].y), 1, 3);
+      g.fillStyle = '#33111c'; // Sağ öz gölge
+      g.fillRect(Math.round(pts[i].x + 1), Math.round(pts[i].y), Math.max(1, w - 1), 3);
+    }
+  };
+
+  if (!facingBack) drawCloak();
+
+  const ty = y + bob;
+  // Bacaklar, Tokalı Deri Botlar & Metal Dizlikler (Sol rim light + sağ öz gölge)
+  const lFootX = x - 3 + stride, rFootX = x + 2 - stride;
+  g.fillStyle = INK; g.fillRect(lFootX - 1, ty - 11, 5, 11); g.fillRect(rFootX - 1, ty - 11, 5, 11);
+  g.fillStyle = '#39324d'; g.fillRect(lFootX, ty - 10, 3, 5);
+  g.fillStyle = '#231d33'; g.fillRect(rFootX, ty - 10, 3, 5);
+  g.fillStyle = '#693c28'; g.fillRect(lFootX, ty - 5, 3, 5);
+  g.fillStyle = '#3d201a'; g.fillRect(rFootX, ty - 5, 3, 5);
+  g.fillStyle = '#e2ecff'; g.fillRect(lFootX, ty - 7, 3, 2); // Sol dizlik parlak
+  g.fillStyle = '#8b95ad'; g.fillRect(rFootX, ty - 7, 3, 2); // Sağ dizlik gölgeli
+
+  // 3D Hacimli Atletik Gövde (Sol sıcak rim, orta koyu gri yelek, sağ soğuk öz gölge)
+  g.fillStyle = INK; g.fillRect(x - 6, ty - 21, 12, 12);
+  g.fillStyle = '#7c7691'; g.fillRect(x - 5, ty - 20, 6, 10);
+  g.fillStyle = '#c4bed4'; g.fillRect(x - 5, ty - 20, 1, 9); // Sol gövde rim light
+  g.fillStyle = '#2c263d'; g.fillRect(x + 1, ty - 20, 4, 10); // Sağ gövde öz gölge
+  // Kemer & Altın Toka
+  g.fillStyle = '#4f2c1f'; g.fillRect(x - 5, ty - 12, 10, 2);
+  g.fillStyle = '#fde08a'; g.fillRect(x - 1, ty - 12, 2, 2);
+  // Boyunluk (üst ışık kenarı + gölge)
+  g.fillStyle = INK; g.fillRect(x - 5, ty - 23, 10, 4);
+  g.fillStyle = '#8f4132'; g.fillRect(x - 4, ty - 22, 5, 2);
+  g.fillStyle = '#4a1d1c'; g.fillRect(x + 1, ty - 22, 3, 2);
+  // Çapraz Örgü Kordon
+  if (!facingBack) {
+    g.fillStyle = '#d48257';
+    g.fillRect(x + Math.round(rightX * 3) - 1, ty - 19, 2, 2);
+    g.fillRect(x, ty - 16, 2, 2);
+    g.fillRect(x - Math.round(rightX * 3) - 1, ty - 13, 2, 2);
+  }
+
+  // Sadece Sağ Omuzda 8 Uçlu Güneş Amblemli Çelik Omuzluk (3D üst parlama + alt gölge)
+  const pX = Math.round(x + rightX * 5);
+  g.fillStyle = INK; g.fillRect(pX - 4, ty - 22, 8, 6);
+  g.fillStyle = PAL.iron.top; g.fillRect(pX - 3, ty - 21, 6, 2);
+  g.fillStyle = PAL.iron.mid; g.fillRect(pX - 3, ty - 19, 6, 2);
+  g.fillStyle = PAL.iron.rim; g.fillRect(pX - 3, ty - 21, 2, 1);
+  g.fillStyle = '#fde047'; g.fillRect(pX - 1, ty - 20, 2, 2);
+
+  // Kol & Metal Bileklik
+  const armS = Math.cos(angle) >= 0 ? 1 : -1;
+  const handX = parryTimer > 0 ? x + Math.round(Math.cos(angle) * 5) : x + armS * 6;
+  const handY = parryTimer > 0 ? ty - 16 : ty - 13 + (atkTimer > 0 ? -2 : 0);
+  g.fillStyle = INK; g.fillRect(handX - 2, ty - 19, 4, 8);
+  g.fillStyle = armS < 0 ? PAL.iron.top : PAL.iron.mid; g.fillRect(handX - 1, ty - 15, 2, 3);
+
+  // Yüz (Sol sıcak ışık + sağ soğuk öz gölge) & Gözler
+  g.fillStyle = INK; g.fillRect(x - 5, ty - 29, 10, 7);
+  g.fillStyle = '#deb092'; g.fillRect(x - 4, ty - 28, 5, 5);
+  g.fillStyle = '#8c5e52'; g.fillRect(x + 1, ty - 28, 3, 5);
+  if (!facingBack) {
+    const lx = Math.round(Math.cos(angle) * 1.5);
+    const eyeCol = (counterBuff > 0 || parryTimer > 0) ? '#fde047' : '#1b1421';
+    g.fillStyle = eyeCol;
+    g.fillRect(x - 3 + lx, ty - 26, 2, 2); g.fillRect(x + 1 + lx, ty - 26, 2, 2);
+    if (counterBuff <= 0 && parryTimer <= 0) {
+      g.fillStyle = '#fff5e0'; g.fillRect(x - 3 + lx, ty - 26, 1, 1); g.fillRect(x + 1 + lx, ty - 26, 1, 1);
+    }
+  }
+
+  // Asimetrik Dağ Tepesi Saçı (üst sıcak rim light + sağ taraf koyu kahve-mor öz gölge)
+  g.fillStyle = INK;
+  g.beginPath();
+  g.moveTo(x - s * 6, ty - 28); g.lineTo(x - s * 7, ty - 31); g.lineTo(x - s * 2, ty - 30);
+  g.lineTo(x - s * 1, ty - 34); g.lineTo(x + s * 1, ty - 31); g.lineTo(x + s * 7, ty - 35);
+  g.lineTo(x + s * 6, ty - 29); g.lineTo(x + s * 8, ty - 28); g.lineTo(x + s * 5, ty - 25);
+  g.lineTo(x - s * 5, ty - 25); g.closePath(); g.fill();
+  g.fillStyle = '#734131';
+  g.beginPath();
+  g.moveTo(x - s * 5, ty - 28); g.lineTo(x - s * 6, ty - 30); g.lineTo(x - s * 1, ty - 29);
+  g.lineTo(x - s * 1, ty - 33); g.lineTo(x + s * 1, ty - 30); g.lineTo(x + s * 6, ty - 34);
+  g.lineTo(x + s * 5, ty - 28); g.lineTo(x + s * 4, ty - 26); g.lineTo(x - s * 4, ty - 26);
+  g.closePath(); g.fill();
+  // Sıcak üst ışık kenarı (rim light)
+  g.fillStyle = '#bf7a5c'; g.fillRect(x - 3, ty - 32, 3, 1); g.fillRect(x + s * 2, ty - 33, 3, 1);
+
+  if (fracture > 0.05) {
+    g.fillStyle = '#d8b4fe';
+    g.fillRect(x - 2, ty - 22, 1, 5); g.fillRect(x - 1, ty - 17, 2, 1); g.fillRect(x + 1, ty - 16, 1, 5);
+  }
+
+  if ((state.dagger.held || equipSlot !== 1 || previewMode) && !kneel && dissolve <= 0) {
+    const swing = atkTimer > 0 ? (comboStep === 2 ? -1.4 : (comboStep === 3 ? 0 : 1.3)) : (parryTimer > 0 ? -1.1 : 0.2);
+    drawEquippedTool(g, handX, handY, angle + swing * 0.55, equipSlot, counterBuff > 0 || comboStep === 3);
+  }
+
+  if (parryTimer > 0) {
+    g.strokeStyle = '#fde047'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(x, ty - 15, 14, angle - 0.9, angle + 0.9); g.stroke();
+  }
+  if (facingBack) drawCloak();
+  g.restore();
+}
+
+function drawPixelSlash(g, sl) {
+  const p = sl.life / sl.maxLife, inv = 1 - p;
+  g.save();
+  g.translate(Math.round(sl.sx), Math.round(sl.sy));
+  g.rotate(sl.angle);
+  g.globalAlpha = Math.min(1, p * 1.4);
+
+  if (sl.kind === 'thrust') {
+    const len = Math.round(sl.reach * (0.95 + inv * 0.25)), w = Math.max(2, Math.round(9 * p));
+    g.fillStyle = INK; g.beginPath(); g.moveTo(-2, -w - 1); g.lineTo(len + 4, 0); g.lineTo(-2, w + 1); g.closePath(); g.fill();
+    g.fillStyle = sl.empowered ? '#f7d88b' : '#a855f7';
+    g.beginPath(); g.moveTo(0, -w + 1); g.lineTo(len, 0); g.lineTo(0, w - 1); g.closePath(); g.fill();
+    g.fillStyle = '#ffffff'; g.fillRect(2, -1, Math.round(len * 0.78), 2);
+    g.restore(); return;
+  }
+
+  const dir = sl.step === 2 ? -1 : 1;
+  const startA = (-1.28 + inv * 0.45) * dir, endA = (1.28 - inv * 0.12) * dir;
+  const rOut = sl.reach, thick = Math.max(2, Math.round(10 * p));
+  const band = (u0, u1, rO, th, col) => {
+    g.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const u = u0 + (u1 - u0) * (i / 10), a = startA + (endA - startA) * u;
+      const px = Math.round(Math.cos(a) * rO), py = Math.round(Math.sin(a) * rO);
+      if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+    }
+    for (let i = 10; i >= 0; i--) {
+      const u = u0 + (u1 - u0) * (i / 10), a = startA + (endA - startA) * u, rIn = rO - th * Math.sin(u * Math.PI);
+      g.lineTo(Math.round(Math.cos(a) * rIn), Math.round(Math.sin(a) * rIn));
+    }
+    g.closePath(); g.fillStyle = col; g.fill();
+  };
+  band(0.0, 0.48, rOut + 1, thick + 2, INK); band(0.55, 1.0, rOut + 1, thick + 2, INK);
+  const c = sl.empowered ? '#f7d88b' : '#a855f7';
+  band(0.04, 0.47, rOut, thick, c); band(0.56, 0.98, rOut, thick, c);
+  band(0.14, 0.90, rOut, Math.max(1.5, thick * 0.35), '#ffffff');
+  g.restore();
+}
+
+function drawEnemyIso(g, sx, sy, e, t, previewMode = false) {
+  const flip = Math.cos(e.screenAngle || 0) < 0 ? -1 : 1;
+  const moving = e.stun <= 0 && e.telegraph <= 0;
+  const phase = t * (e.type === 'boss' ? 6 : 10) + e.id;
+  const stride = moving ? Math.round(Math.sin(phase) * 3) : 0;
+  const bob = moving ? -Math.round(Math.abs(Math.sin(phase)) * 1.6) : Math.round(Math.sin(t * 3 + e.id));
+  const f = (c) => e.flash > 0 ? '#fff7eb' : c;
+
+  // Tutarlı yönlü gölge (stüdyoda) + sıkı zemin Temas AO
+  if (previewMode) drawDirectionalShadow(g, sx, sy + 1, e.r + 2, e.type === 'boss' ? 54 : 34, 0.35);
+  drawContactAO(g, sx, sy + 1, e.r + 1.5, (e.r + 1.5) * ISO_RATIO, 0.6);
+
+  // Düşman sola dönse bile ışık HEP ekranın sol-üstünden gelir (tutarlı yönlü gölgelendirme!)
+  const litLeft = flip > 0;
+  const cSideA = (litC, coreC) => f(litLeft ? litC : coreC);
+  const cSideB = (litC, coreC) => f(litLeft ? coreC : litC);
+
+  g.save();
+  g.translate(Math.round(sx), Math.round(sy + bob));
+  g.scale(flip, 1);
+
+  if (e.type === 'vanguard') {
+    g.fillStyle = INK; g.fillRect(-6 + stride, -11, 4, 11); g.fillRect(2 - stride, -11, 4, 11);
+    g.fillStyle = cSideA('#6e7894', '#2e3147'); g.fillRect(-5 + stride, -10, 2, 9);
+    g.fillStyle = cSideB('#6e7894', '#2e3147'); g.fillRect(3 - stride, -10, 2, 9);
+    // 3D Zırhlı Gövde (Sol sıcak ışık, sağ soğuk öz gölge, üst rim light)
+    g.fillStyle = INK; g.fillRect(-9, -27, 18, 17);
+    g.fillStyle = cSideA('#838ea8', '#2f324a'); g.fillRect(-8, -26, 9, 15);
+    g.fillStyle = cSideB('#838ea8', '#2f324a'); g.fillRect(1, -26, 7, 15);
+    g.fillStyle = f('#b8233c'); g.fillRect(-4, -24, 8, 14);
+    g.fillStyle = f('#f43f5e'); g.fillRect(litLeft ? -4 : 2, -24, 2, 13);
+    // Omuzluklar (Üst parlak rim)
+    g.fillStyle = INK; g.fillRect(-12, -28, 7, 7); g.fillRect(5, -28, 7, 7);
+    g.fillStyle = cSideA('#b8c4db', '#434863'); g.fillRect(-11, -27, 5, 5);
+    g.fillStyle = cSideB('#b8c4db', '#434863'); g.fillRect(6, -27, 5, 5);
+    g.fillStyle = PAL.iron.rim; g.fillRect(litLeft ? -11 : 6, -27, 5, 1);
+    // Miğfer
+    g.fillStyle = INK; g.fillRect(-6, -37, 12, 10); g.fillRect(-9, -39, 3, 5); g.fillRect(6, -39, 3, 5);
+    g.fillStyle = cSideA('#cbd5e1', '#535a75'); g.fillRect(-5, -36, 6, 8);
+    g.fillStyle = cSideB('#cbd5e1', '#535a75'); g.fillRect(1, -36, 4, 8);
+    g.fillStyle = '#fb923c'; g.fillRect(-2, -33, 6, 2);
+    g.save(); g.translate(7, -19); g.rotate(e.telegraph > 0 ? -1.4 : -0.35);
+    g.fillStyle = INK; g.fillRect(0, -3, 24, 6); g.fillStyle = '#f1f5f9'; g.fillRect(1, -2, 21, 2);
+    g.fillStyle = '#64748b'; g.fillRect(1, 0, 21, 2); g.restore();
+  } else if (e.type === 'stalker') {
+    g.fillStyle = INK; g.fillRect(-5 + stride, -9, 3, 9); g.fillRect(2 - stride, -9, 3, 9);
+    g.fillStyle = INK; g.fillRect(-7, -21, 15, 13);
+    g.fillStyle = cSideA('#523273', '#231336'); g.fillRect(-6, -20, 7, 11);
+    g.fillStyle = cSideB('#523273', '#231336'); g.fillRect(1, -20, 6, 11);
+    g.fillStyle = '#c084fc'; g.fillRect(litLeft ? -7 : 1, -22, 6, 3);
+    g.fillStyle = INK; g.fillRect(-4, -29, 10, 8);
+    g.fillStyle = f('#f5ebd6'); g.fillRect(0, -27, 5, 5);
+    g.fillStyle = '#e9d5ff'; g.fillRect(2, -26, 2, 2);
+    g.fillStyle = '#d8b4fe'; g.fillRect(7, -16 - (e.telegraph > 0 ? 5 : 0), 11, 2);
+  } else if (e.type === 'hierophant') {
+    g.translate(0, Math.round(Math.sin(t * 4 + e.id) * 2.5));
+    g.strokeStyle = '#fde047'; g.lineWidth = 1.2;
+    g.beginPath(); g.arc(0, -28, 10, t * 2, t * 2 + Math.PI * 1.5); g.stroke();
+    g.fillStyle = INK; g.fillRect(-7, -26, 14, 24);
+    g.fillStyle = cSideA('#7a2d65', '#341336'); g.fillRect(-6, -25, 6, 22);
+    g.fillStyle = cSideB('#7a2d65', '#341336'); g.fillRect(0, -25, 6, 22);
+    g.fillStyle = '#f7d88b'; g.fillRect(-6, -25, 12, 2); g.fillRect(-1, -23, 2, 18);
+    g.fillStyle = INK; g.fillRect(-5, -34, 10, 8);
+    g.fillStyle = cSideA('#f7d88b', '#9e742b'); g.fillRect(-4, -33, 4, 6);
+    g.fillStyle = cSideB('#f7d88b', '#9e742b'); g.fillRect(0, -33, 4, 6);
+    g.fillStyle = '#fef08a'; g.fillRect(-2, -31, 2, 2); g.fillRect(2, -31, 2, 2);
+    g.fillStyle = PAL.wood.lit; g.fillRect(8, -36, 2, 32); g.fillStyle = '#e9d5ff'; g.fillRect(7, -39, 4, 4);
+  } else if (e.type === 'boss') {
+    const p2 = e.phase2;
+    g.strokeStyle = p2 ? '#fb923c' : '#fde047'; g.lineWidth = 1.6;
+    g.beginPath(); g.arc(0, -44, 18, 0.4, Math.PI * 1.85); g.stroke();
+    g.fillStyle = INK; g.fillRect(-19, -44, 38, 38);
+    g.fillStyle = cSideA(p2 ? '#9c1c34' : '#63223a', p2 ? '#4d0c19' : '#290d1b'); g.fillRect(-18, -43, 18, 36);
+    g.fillStyle = cSideB(p2 ? '#9c1c34' : '#63223a', p2 ? '#4d0c19' : '#290d1b'); g.fillRect(0, -43, 18, 36);
+    g.fillStyle = INK; g.fillRect(-15, -45, 30, 30);
+    g.fillStyle = cSideA(p2 ? '#8f2540' : '#634d70', p2 ? '#3b0e1e' : '#281d36'); g.fillRect(-14, -44, 14, 28);
+    g.fillStyle = cSideB(p2 ? '#8f2540' : '#634d70', p2 ? '#3b0e1e' : '#281d36'); g.fillRect(0, -44, 14, 28);
+    g.fillStyle = '#fde08a'; g.fillRect(-8, -55, 16, 10); g.fillRect(-9, -60, 3, 6); g.fillRect(-1, -62, 3, 8); g.fillRect(6, -60, 3, 6);
+    g.fillStyle = p2 ? '#fef08a' : '#fb923c'; g.fillRect(-4, -52, 3, 2); g.fillRect(2, -52, 3, 2);
+    g.save(); g.translate(13, -32); g.rotate(e.telegraph > 0 ? -1.5 : 0.15);
+    g.fillStyle = INK; g.fillRect(0, -4, 38, 8); g.fillStyle = p2 ? '#f59e0b' : '#f1f5f9'; g.fillRect(1, -3, 35, 3);
+    g.fillStyle = p2 ? '#b45309' : '#64748b'; g.fillRect(1, 0, 35, 2); g.restore();
+  }
+  g.restore();
+}
+
+function drawRunicOrb(g, sx, sy, pr, t) {
+  const cMid = pr.fromHero ? '#f59e0b' : '#a855f7';
+  g.save(); g.globalCompositeOperation = 'screen';
+  g.drawImage(GLOW_ARCANE, Math.round(sx - 16), Math.round(sy - 16), 32, 32);
+  g.restore();
+  g.save(); g.translate(Math.round(sx), Math.round(sy));
+  g.strokeStyle = pr.fromHero ? '#d97706' : '#e11d48'; g.lineWidth = 1;
+  g.beginPath(); g.arc(0, 0, 5.5 + Math.sin(t * 16 + pr.seed), 0, Math.PI * 2); g.stroke();
+  g.rotate(t * 8 + pr.seed);
+  g.fillStyle = cMid; g.fillRect(-3, -3, 6, 6);
+  g.rotate(Math.PI / 4); g.fillStyle = '#ffffff'; g.fillRect(-2, -2, 4, 4);
+  g.restore();
+}
+
+// === LEAF: 07_state_inv.js ===
+// ============================================================================
+// 7. OYUN DURUMU, GERÇEKÇİ KARMA ENVANTER & ZANAAT SİSTEMİ
+// ============================================================================
+const particlePool = Array.from({ length: 180 }, () => ({ active: false, sx: 0, sy: 0, vx: 0, vy: 0, life: 0, maxLife: 0.3, sz: 2, color: '#fff', grav: 120 }));
+let pCur = 0;
+function spawnParticle(wx, wy, wz, vx, vy, color, life = 0.28, sz = 2, grav = 120) {
+  const p = particlePool[pCur]; pCur = (pCur + 1) % particlePool.length;
+  p.active = true; p.sx = isoX(wx, wy); p.sy = isoY(wx, wy, wz); p.vx = vx; p.vy = vy; p.life = life; p.maxLife = life; p.sz = sz; p.color = color; p.grav = grav;
+}
+
+const floatPool = Array.from({ length: 28 }, () => ({ active: false, sx: 0, sy: 0, vx: 0, vy: 0, text: '', color: '#fff', size: 8, life: 0 }));
+let fCur = 0;
+function addFloat(wx, wy, wz, text, color = '#f3ead8', size = 8) {
+  const f = floatPool[fCur]; fCur = (fCur + 1) % floatPool.length;
+  f.active = true; f.sx = isoX(wx, wy); f.sy = isoY(wx, wy, wz); f.vx = (Math.random() - 0.5) * 12; f.vy = -28; f.text = text; f.color = color; f.size = size; f.life = 1.0;
+}
+
+const DAY_DURATION = 160;
+const state = {
+  running: false, paused: false, time: 0, day: 1, dayTime: 18,
+  kills: 0, gathered: 0, hitstop: 0, impactFrames: 0,
+  camSx: 0, camSy: 0, shakeX: 0, shakeY: 0, showFps: false,
+  dying: false, deathElapsed: 0, inkDrops: [], inkRibbons: [], inkPuddle: { r: 2, alpha: 0 },
+  respawnWx: 0, respawnWy: 36,
+  equipSlot: 1, // 1: Hançer, 2: Balta, 3: Kazma, 4: Şifa
+  tools: { axe: false, pick: false, daggerLv: 1 },
+  inv: {
+    // AĞIR YÜK (Max 3 karma: logs + rocks <= 3)
+    logs: 0, rocks: 0,
+    // HAFİF ÇANTA (Max 20 karma: twigs + pebbles + berries + shards <= 20)
+    twigs: 0, pebbles: 0, berries: 1, shards: 0,
+    elixirs: 1
+  },
+  placingType: null,
+  activeChest: null,
+  hero: {
+    wx: 0, wy: 36, svx: 0, svy: 0, screenAngle: Math.PI * 0.5,
+    hp: 100, maxHp: 100, speed: 105,
+    dashes: 2, maxDashes: 2, dashRecharge: 0, dashTimer: 0, dashDx: 0, dashDy: 1,
+    atkTimer: 0, comboStep: 0, comboReset: 0,
+    parryTimer: 0, parryCd: 0, counterBuff: 0, invuln: 0
+  },
+  dagger: { held: true, embedded: false, wx: 0, wy: 0, vx: 0, vy: 0, returning: false, life: 0, embedTimer: 0, cd: 0, maxCd: 4.5, hitSet: null },
+  structures: [], groundItems: [], enemies: [], projectiles: [], slashes: [], rings: [], clashStars: [], afterimages: [],
+  bossActive: false, spawnTimer: 6
+};
+
+function heavyCount() { return state.inv.logs + state.inv.rocks; }
+function lightCount() { return state.inv.twigs + state.inv.pebbles + state.inv.berries + state.inv.shards; }
+
+function tryAddItem(type, amount = 1) {
+  if (type === 'logs' || type === 'rocks') {
+    if (heavyCount() + amount > 3) {
+      addFloat(state.hero.wx, state.hero.wy, 30, 'Ağır Yük Dolu (3/3)! Bırak [G] veya Sandığa Koy', '#fca5a5', 7.5);
+      return false;
+    }
+    state.inv[type] += amount;
+  } else if (type === 'elixirs') {
+    state.inv.elixirs += amount;
+  } else {
+    if (lightCount() + amount > 20) {
+      addFloat(state.hero.wx, state.hero.wy, 30, 'Hafif Çanta Dolu (20/20)!', '#fca5a5', 8);
+      return false;
+    }
+    state.inv[type] += amount;
+  }
+  updateHud();
+  return true;
+}
+
+function dropHeavyItem() {
+  if (heavyCount() <= 0) return;
+  const type = state.inv.logs > 0 ? 'logs' : 'rocks';
+  state.inv[type]--;
+  state.groundItems.push({ type, wx: state.hero.wx + (Math.random() - 0.5) * 18, wy: state.hero.wy + 12, life: 180 });
+  AudioEngine.play('dull');
+  addFloat(state.hero.wx, state.hero.wy, 24, type === 'logs' ? '-1 Kütük Bırakıldı' : '-1 Kaya Bırakıldı', '#fde68a', 8);
+  updateHud();
+}
+
+function initWorld() {
+  chunkCache.clear(); chunkEdits.clear(); exploredChunks.clear();
+  state.structures = [{ id: 1, type: 'campfire', wx: 0, wy: -10, lit: true }];
+  state.groundItems = []; state.enemies = []; state.projectiles = []; state.slashes = []; state.rings = []; state.afterimages = [];
+  state.respawnWx = 0; state.respawnWy = 36; state.bossActive = false;
+  getOrBuildChunk(0, 0);
+}
+
+// === LEAF: 08_craft_chest.js ===
+// ============================================================================
+// 8. ZANAAT [C] & DEPO SANDIĞI [E] — SORUNSUZ AÇILIP KAPANAN MENÜLER
+// ============================================================================
+const craftModal = document.getElementById('craft-modal');
+const chestModal = document.getElementById('chest-modal');
+const settingsModal = document.getElementById('settings-modal');
+const bookModal = document.getElementById('book-modal');
+
+function isAnyModalOpen() {
+  return !craftModal.classList.contains('hidden') || !chestModal.classList.contains('hidden') ||
+         !settingsModal.classList.contains('hidden') || !bookModal.classList.contains('hidden') ||
+         !document.getElementById('title-modal').classList.contains('hidden');
+}
+
+function clearInputs() { for (const k in keys) keys[k] = false; }
+
+const RECIPES = [
+  { id: 'axe', name: 'Taş Balta', desc: 'Ağaç kesip Kütük çıkarmak için zorunludur. [2] yuvasını açar.', cost: { twigs: 3, pebbles: 3 }, check: () => !state.tools.axe, badge: () => state.tools.axe ? 'ÜRETİLDİ' : 'ALET', act: () => { state.tools.axe = true; selectEquip(2); showBanner('TAŞ BALTA ÜRETİLDİ', '[2] ile kuşanıp ağaç kesebilirsin.'); } },
+  { id: 'pick', name: 'Taş Kazma', desc: 'Büyük kaya ve Obsidyen damarlarını kırmak için zorunludur. [3] yuvasını açar.', cost: { twigs: 3, pebbles: 4 }, check: () => !state.tools.pick, badge: () => state.tools.pick ? 'ÜRETİLDİ' : 'ALET', act: () => { state.tools.pick = true; selectEquip(3); showBanner('TAŞ KAZMA ÜRETİLDİ', '[3] ile kuşanıp kaya kırabilirsin.'); } },
+  { id: 'campfire', name: 'Kamp Ateşi', desc: 'Gece ışığı, şifa ve yeni diriliş noktası. Haritaya yerleştirilir.', cost: { logs: 2, pebbles: 3 }, check: () => true, badge: () => 'YAPI', place: 'campfire' },
+  { id: 'chest', name: 'Depo Sandığı', desc: 'Fazla Kütük, Kaya ve malzemeleri saklamak için 3D sandık.', cost: { logs: 2, twigs: 4 }, check: () => true, badge: () => 'YAPI', place: 'chest' },
+  { id: 'lantern', name: 'Fener Direği', desc: 'Karanlıkta geniş sıcak ışık yayan izometrik fener.', cost: { logs: 1, twigs: 2, pebbles: 2 }, check: () => true, badge: () => 'YAPI', place: 'lantern' },
+  { id: 'stone_wall', name: 'Taş Barikat', desc: 'Üssünü korumak için sağlam 3D taş duvar.', cost: { rocks: 2, pebbles: 2 }, check: () => true, badge: () => 'YAPI', place: 'stone_wall' },
+  { id: 'elixir', name: 'Kül İksiri', desc: '[4] yuvasına +1 şifa iksiri ekler (+45 Can).', cost: { berries: 3, pebbles: 2 }, check: () => true, badge: () => `MEVCUT: ${state.inv.elixirs}`, act: () => { state.inv.elixirs++; AudioEngine.play('flask'); } },
+  { id: 'upgrade_dagger', name: 'Hançer Bileme', desc: 'Obsidyen Hançer hasarını kalıcı olarak +5 artırır.', cost: { rocks: 1, shards: 3 }, check: () => state.tools.daggerLv < 4, badge: () => `SV.${state.tools.daggerLv}`, act: () => { state.tools.daggerLv++; AudioEngine.play('stone'); } }
+];
+
+const COST_LABELS = { logs: 'Kütük', rocks: 'Kaya', twigs: 'Dal', pebbles: 'Çakıl', berries: 'Meyve', shards: 'Obsidyen' };
+function canAfford(cost) { for (const k in cost) if ((state.inv[k] || 0) < cost[k]) return false; return true; }
+function spendInv(cost) { for (const k in cost) state.inv[k] -= cost[k]; updateHud(); }
+
+function openCraft() {
+  if (!state.running || state.dying) return;
+  clearInputs();
+  state.paused = true;
+  document.getElementById('craft-inv-summary').textContent = `Ağır Yük: ${heavyCount()}/3 (Kütük:${state.inv.logs}, Kaya:${state.inv.rocks}) • Çanta: ${lightCount()}/20 (Dal:${state.inv.twigs}, Çakıl:${state.inv.pebbles}, Meyve:${state.inv.berries}, Obs:${state.inv.shards})`;
+  const grid = document.getElementById('craft-grid'); grid.innerHTML = '';
+  for (const r of RECIPES) {
+    const ok = r.check() && canAfford(r.cost);
+    const costStr = Object.entries(r.cost).map(([k, v]) => `${v} ${COST_LABELS[k]}`).join(' • ');
+    const el = document.createElement('div'); el.className = 'craft-item';
+    el.innerHTML = `<div class="craft-title"><span>${r.name}</span><span style="color:#b0a698;font-size:7.5px;">${r.badge()}</span></div><div class="craft-desc">${r.desc}</div><div class="craft-foot"><span style="font-size:10px;color:#dfd4c0;">${costStr}</span><button class="st-btn ${ok ? 'active' : ''}" ${ok ? '' : 'disabled'}>${r.place ? 'YERLEŞTİR' : 'ÜRET'}</button></div>`;
+    if (ok) {
+      el.querySelector('button').addEventListener('click', () => {
+        if (r.place) {
+          state.placingType = r.place;
+          closeCraft();
+          document.getElementById('place-banner').style.display = 'block';
+        } else {
+          spendInv(r.cost); r.act(); AudioEngine.play('build'); openCraft();
+        }
+      });
+    }
+    grid.appendChild(el);
+  }
+  craftModal.classList.remove('hidden');
+}
+function closeCraft() { craftModal.classList.add('hidden'); state.paused = false; clearInputs(); }
+document.getElementById('btn-craft-close').addEventListener('click', closeCraft);
+document.getElementById('btn-hud-craft').addEventListener('click', () => craftModal.classList.contains('hidden') ? openCraft() : closeCraft());
+craftModal.addEventListener('mousedown', (e) => { if (e.target === craftModal) closeCraft(); });
+
+function openChest(ch) {
+  clearInputs(); state.paused = true; state.activeChest = ch;
+  if (!ch.store) ch.store = { logs: 0, rocks: 0, twigs: 0, pebbles: 0, berries: 0, shards: 0 };
+  const grid = document.getElementById('chest-grid'); grid.innerHTML = '';
+  const items = [['logs', '🪵 Kütük (Ağır)'], ['rocks', '🪨 Büyük Kaya (Ağır)'], ['twigs', '🌿 Kuru Dal'], ['pebbles', '⚪ Çakıl Taşı'], ['berries', '🍒 Meyve'], ['shards', '◆ Obsidyen']];
+  for (const [k, label] of items) {
+    const el = document.createElement('div'); el.className = 'craft-item';
+    el.style.flexDirection = 'row'; el.style.alignItems = 'center'; el.style.justifyContent = 'space-between';
+    el.innerHTML = `<span style="font-family:var(--font-serif);font-size:9.5px;color:#f3ead8;">${label} — Sende: <b style="color:#f7d88b;">${state.inv[k]}</b> | Sandıkta: <b style="color:#a7f3d0;">${ch.store[k]}</b></span><div style="display:flex;gap:5px;"><button class="st-btn" data-act="put" ${state.inv[k] <= 0 ? 'disabled' : ''}>KOY (+1)</button><button class="st-btn active" data-act="take" ${ch.store[k] <= 0 ? 'disabled' : ''}>AL (+1)</button></div>`;
+    el.querySelector('[data-act="put"]').addEventListener('click', () => { if (state.inv[k] > 0) { state.inv[k]--; ch.store[k]++; AudioEngine.play('gather'); updateHud(); openChest(ch); } });
+    el.querySelector('[data-act="take"]').addEventListener('click', () => { if (ch.store[k] > 0 && tryAddItem(k, 1)) { ch.store[k]--; AudioEngine.play('gather'); openChest(ch); } });
+    grid.appendChild(el);
+  }
+  chestModal.classList.remove('hidden');
+}
+function closeChest() { chestModal.classList.add('hidden'); state.activeChest = null; state.paused = false; clearInputs(); }
+document.getElementById('btn-chest-close').addEventListener('click', closeChest);
+chestModal.addEventListener('mousedown', (e) => { if (e.target === chestModal) closeChest(); });
+
+// === LEAF: 09_book_map.js ===
+// ============================================================================
+// 9. ALDEMİR DEFTERİ HARİTASI [M] (PAN & ZOOM)
+// ============================================================================
+const bookCanvas = document.getElementById('book-map-canvas');
+const bCtx = bookCanvas.getContext('2d');
+const BookMap = { open: false, cx: 0, cy: 0, scale: 0.14, dragging: false, lx: 0, ly: 0 };
+
+function openBookMap() {
+  if (!state.running || state.dying) return;
+  clearInputs(); BookMap.open = true; state.paused = true;
+  BookMap.cx = state.hero.wx; BookMap.cy = state.hero.wy;
+  bookModal.classList.remove('hidden');
+  AudioEngine.ensure(); AudioEngine.play('book');
+  renderBookMap();
+}
+function closeBookMap() { BookMap.open = false; state.paused = false; bookModal.classList.add('hidden'); clearInputs(); }
+document.getElementById('btn-open-book').addEventListener('click', () => BookMap.open ? closeBookMap() : openBookMap());
+document.getElementById('book-close').addEventListener('click', closeBookMap);
+document.getElementById('book-center').addEventListener('click', () => { BookMap.cx = state.hero.wx; BookMap.cy = state.hero.wy; renderBookMap(); });
+document.getElementById('book-zoom-in').addEventListener('click', () => { BookMap.scale = Math.min(0.42, BookMap.scale * 1.3); renderBookMap(); });
+document.getElementById('book-zoom-out').addEventListener('click', () => { BookMap.scale = Math.max(0.05, BookMap.scale / 1.3); renderBookMap(); });
+
+bookCanvas.addEventListener('mousedown', (e) => { BookMap.dragging = true; BookMap.lx = e.clientX; BookMap.ly = e.clientY; });
+window.addEventListener('mousemove', (e) => {
+  if (!BookMap.dragging || !BookMap.open) return;
+  const dx = e.clientX - BookMap.lx, dy = e.clientY - BookMap.ly;
+  BookMap.lx = e.clientX; BookMap.ly = e.clientY;
+  BookMap.cx -= dx / BookMap.scale; BookMap.cy -= dy / BookMap.scale;
+  renderBookMap();
+});
+window.addEventListener('mouseup', () => { BookMap.dragging = false; });
+bookCanvas.addEventListener('wheel', (e) => {
+  if (!BookMap.open) return; e.preventDefault();
+  BookMap.scale = Math.max(0.05, Math.min(0.42, BookMap.scale * (e.deltaY < 0 ? 1.15 : 0.87)));
+  renderBookMap();
+}, { passive: false });
+
+function renderBookMap() {
+  const W = bookCanvas.width, H = bookCanvas.height;
+  const grad = bCtx.createLinearGradient(0, 0, W, 0);
+  grad.addColorStop(0, '#c2a472'); grad.addColorStop(0.18, '#dec89f');
+  grad.addColorStop(0.47, '#cfb282'); grad.addColorStop(0.5, '#7a5934');
+  grad.addColorStop(0.53, '#cfb282'); grad.addColorStop(0.82, '#dec89f'); grad.addColorStop(1, '#c2a472');
+  bCtx.fillStyle = grad; bCtx.fillRect(0, 0, W, H);
+
+  const cell = 10;
+  for (let py = 24; py < H - 24; py += cell) {
+    for (let px = 24; px < W - 24; px += cell) {
+      const wx = BookMap.cx + (px - W / 2) / BookMap.scale;
+      const wy = BookMap.cy + (py - H / 2) / BookMap.scale;
+      const s = sampleWorld(wx, wy);
+      const n = hash2(Math.floor(wx / 70), Math.floor(wy / 70));
+      if (s.isWater) { bCtx.fillStyle = 'rgba(58, 102, 122, 0.6)'; bCtx.fillRect(px, py, cell, cell); }
+      else if (s.isRoad) { bCtx.fillStyle = 'rgba(104, 66, 36, 0.52)'; bCtx.fillRect(px + 2, py + 2, cell - 4, cell - 4); }
+      else if (s.biome === 'obsidian' && n > 0.72) {
+        bCtx.strokeStyle = 'rgba(46, 30, 18, 0.68)'; bCtx.lineWidth = 1;
+        bCtx.beginPath(); bCtx.moveTo(px, py + 8); bCtx.lineTo(px + 5, py + 1); bCtx.lineTo(px + 10, py + 8); bCtx.stroke();
+      } else if (s.biome === 'forest' && n > 0.74) {
+        bCtx.fillStyle = 'rgba(46, 74, 48, 0.56)';
+        bCtx.beginPath(); bCtx.moveTo(px + 5, py + 1); bCtx.lineTo(px + 9, py + 8); bCtx.lineTo(px + 1, py + 8); bCtx.closePath(); bCtx.fill();
+      } else if (s.biome === 'ruins' && n > 0.84) {
+        bCtx.strokeStyle = 'rgba(54, 34, 22, 0.72)'; bCtx.lineWidth = 1; bCtx.strokeRect(px + 2, py + 2, 6, 6);
+      }
+    }
+  }
+
+  const toScr = (wx, wy) => ({ x: W / 2 + (wx - BookMap.cx) * BookMap.scale, y: H / 2 + (wy - BookMap.cy) * BookMap.scale });
+  for (const s of state.structures) {
+    const p = toScr(s.wx, s.wy);
+    if (p.x < 24 || p.x > W - 24 || p.y < 24 || p.y > H - 24) continue;
+    bCtx.fillStyle = s.type === 'campfire' ? '#b8253a' : '#2b6cb0';
+    bCtx.beginPath(); bCtx.arc(p.x, p.y, 4.5, 0, Math.PI * 2); bCtx.fill();
+    bCtx.strokeStyle = '#29180d'; bCtx.lineWidth = 1.2; bCtx.stroke();
+  }
+  const hp = toScr(state.hero.wx, state.hero.wy);
+  if (hp.x > 20 && hp.x < W - 20 && hp.y > 20 && hp.y < H - 20) {
+    bCtx.fillStyle = '#8c1828'; bCtx.beginPath(); bCtx.arc(hp.x, hp.y, 6, 0, Math.PI * 2); bCtx.fill();
+    bCtx.strokeStyle = '#f7d88b'; bCtx.lineWidth = 2; bCtx.stroke();
+  }
+
+  const spine = bCtx.createLinearGradient(W / 2 - 26, 0, W / 2 + 26, 0);
+  spine.addColorStop(0, 'rgba(38,22,10,0)'); spine.addColorStop(0.5, 'rgba(28,15,6,0.58)'); spine.addColorStop(1, 'rgba(38,22,10,0)');
+  bCtx.fillStyle = spine; bCtx.fillRect(W / 2 - 26, 0, 52, H);
+  bCtx.strokeStyle = '#362112'; bCtx.lineWidth = 2; bCtx.strokeRect(14, 14, W - 28, H - 28);
+  bCtx.lineWidth = 1; bCtx.strokeRect(18, 18, W - 36, H - 36);
+
+  bCtx.save(); bCtx.translate(76, 76);
+  bCtx.strokeStyle = '#362112'; bCtx.lineWidth = 1.2; bCtx.beginPath(); bCtx.arc(0, 0, 26, 0, Math.PI * 2); bCtx.stroke();
+  bCtx.fillStyle = '#362112';
+  bCtx.beginPath(); bCtx.moveTo(0, -32); bCtx.lineTo(5, -5); bCtx.lineTo(32, 0); bCtx.lineTo(5, 5); bCtx.lineTo(0, 32); bCtx.lineTo(-5, 5); bCtx.lineTo(-32, 0); bCtx.lineTo(-5, -5); bCtx.closePath(); bCtx.fill();
+  bCtx.font = '700 11px Cinzel, serif'; bCtx.textAlign = 'center';
+  bCtx.fillText('K', 0, -35); bCtx.fillText('G', 0, 44); bCtx.fillText('D', 39, 4); bCtx.fillText('B', -39, 4);
+  bCtx.restore();
+
+  bCtx.fillStyle = 'rgba(224, 200, 158, 0.92)'; bCtx.fillRect(W - 235, 28, 206, 46);
+  bCtx.strokeStyle = '#362112'; bCtx.lineWidth = 1.4; bCtx.strokeRect(W - 235, 28, 206, 46);
+  bCtx.fillStyle = '#26150a'; bCtx.textAlign = 'center';
+  bCtx.font = '900 18px Cinzel Decorative, serif'; bCtx.fillText('Aldemir', W - 132, 50);
+  bCtx.font = '600 10px Spectral, serif'; bCtx.fillText('Diyârlar ve Krallıklar', W - 132, 65);
+}
+
+// === LEAF: 10_controls_combat.js ===
+// ============================================================================
+// 10. GİRDİLER, EKİPMAN SEÇİMİ, SAVAŞ & ALET GEREKSİNİMLİ TOPLAMA
+// ============================================================================
+const keys = {};
+const pointer = { px: 320, py: 180, wx: 0, wy: 0 };
+
+function selectEquip(slot) {
+  if (slot === 2 && !state.tools.axe) { addFloat(state.hero.wx, state.hero.wy, 28, 'Balta Yok! [C] ile üret', '#fde68a', 8); return; }
+  if (slot === 3 && !state.tools.pick) { addFloat(state.hero.wx, state.hero.wy, 28, 'Kazma Yok! [C] ile üret', '#fde68a', 8); return; }
+  if (slot === 4) { useHeal(); return; }
+  state.equipSlot = slot;
+  updateHud();
+}
+
+function useHeal() {
+  const h = state.hero;
+  if (h.hp >= h.maxHp) return;
+  if (state.inv.elixirs > 0) {
+    state.inv.elixirs--; h.hp = Math.min(h.maxHp, h.hp + 45);
+    AudioEngine.play('flask'); addFloat(h.wx, h.wy, 28, '+45 CAN (İKSİR)', '#86efac', 8); updateHud();
+  } else if (state.inv.berries > 0) {
+    state.inv.berries--; h.hp = Math.min(h.maxHp, h.hp + 15);
+    AudioEngine.play('gather'); addFloat(h.wx, h.wy, 28, '+15 CAN (MEYVE)', '#86efac', 8); updateHud();
+  } else {
+    addFloat(h.wx, h.wy, 28, 'Meyve veya İksir Yok!', '#fca5a5', 8);
+  }
+}
+
+document.getElementById('eq-1').addEventListener('click', () => selectEquip(1));
+document.getElementById('eq-2').addEventListener('click', () => selectEquip(2));
+document.getElementById('eq-3').addEventListener('click', () => selectEquip(3));
+document.getElementById('eq-4').addEventListener('click', () => selectEquip(4));
+document.getElementById('btn-hud-drop').addEventListener('click', dropHeavyItem);
+document.getElementById('place-banner').addEventListener('click', () => { state.placingType = null; document.getElementById('place-banner').style.display = 'none'; });
+
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyM' && state.running && !state.dying) { BookMap.open ? closeBookMap() : openBookMap(); return; }
+  if (e.code === 'KeyC' && state.running && !state.dying && !BookMap.open && settingsModal.classList.contains('hidden')) {
+    craftModal.classList.contains('hidden') ? openCraft() : closeCraft(); return;
+  }
+  if (e.code === 'Escape') {
+    if (state.placingType) { state.placingType = null; document.getElementById('place-banner').style.display = 'none'; return; }
+    if (BookMap.open) { closeBookMap(); return; }
+    if (!craftModal.classList.contains('hidden')) { closeCraft(); return; }
+    if (!chestModal.classList.contains('hidden')) { closeChest(); return; }
+    if (!settingsModal.classList.contains('hidden')) { closeSettings(); return; }
+    if (state.running && !state.dying) openSettings('sys');
+    return;
+  }
+  if (!state.running || state.paused || state.dying) return;
+  keys[e.code] = true;
+  AudioEngine.ensure();
+  if (e.code === 'Digit1') selectEquip(1);
+  else if (e.code === 'Digit2') selectEquip(2);
+  else if (e.code === 'Digit3') selectEquip(3);
+  else if (e.code === 'Digit4') selectEquip(4);
+  else if (e.code === 'KeyE') doInteract();
+  else if (e.code === 'KeyG') dropHeavyItem();
+  else if (e.code === 'KeyQ') doThrowOrRecall();
+  else if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); doDash(); }
+  else if (e.code === 'KeyJ') doPrimaryAction();
+  else if (e.code === 'KeyK') doParry();
+});
+window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+screenCanvas.addEventListener('mousemove', (e) => { const m = mapPointerToStage(e.clientX, e.clientY); pointer.px = m.px; pointer.py = m.py; });
+screenCanvas.addEventListener('mousedown', (e) => {
+  if (!state.running || state.paused || state.dying) return;
+  AudioEngine.ensure();
+  const m = mapPointerToStage(e.clientX, e.clientY); pointer.px = m.px; pointer.py = m.py;
+  if (state.placingType) {
+    if (e.button === 0) tryPlaceStructure();
+    else { state.placingType = null; document.getElementById('place-banner').style.display = 'none'; }
+    return;
+  }
+  if (e.button === 0) doPrimaryAction();
+  else if (e.button === 2) doParry();
+});
+screenCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Mobil Dokunmatik
+const stick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+const touchUI = document.getElementById('touch-ui');
+const joyKnob = document.getElementById('joy-knob');
+if ('ontouchstart' in window || navigator.maxTouchPoints > 0) touchUI.classList.remove('hidden');
+
+screenCanvas.addEventListener('touchstart', (e) => {
+  AudioEngine.ensure();
+  for (const t of e.changedTouches) {
+    const m = mapPointerToStage(t.clientX, t.clientY);
+    if (state.placingType) { pointer.px = m.px; pointer.py = m.py; tryPlaceStructure(); return; }
+    if (!stick.active && m.sx < Viewport.stageW * 0.5) { stick.active = true; stick.id = t.identifier; stick.ox = m.sx; stick.oy = m.sy; stick.dx = 0; stick.dy = 0; }
+  }
+}, { passive: false });
+screenCanvas.addEventListener('touchmove', (e) => {
+  for (const t of e.changedTouches) if (stick.active && t.identifier === stick.id) {
+    const m = mapPointerToStage(t.clientX, t.clientY), rx = m.sx - stick.ox, ry = m.sy - stick.oy, d = Math.hypot(rx, ry);
+    if (d > 4) { const cl = Math.min(d, 36) / 36; stick.dx = (rx / d) * cl; stick.dy = (ry / d) * cl; joyKnob.style.transform = `translate(${stick.dx * 22}px, ${stick.dy * 22}px)`; }
+    else { stick.dx = 0; stick.dy = 0; joyKnob.style.transform = 'translate(0px,0px)'; }
+  }
+}, { passive: false });
+function endStick(e) { for (const t of e.changedTouches) if (stick.active && t.identifier === stick.id) { stick.active = false; stick.id = null; stick.dx = 0; stick.dy = 0; joyKnob.style.transform = 'translate(0px,0px)'; } }
+screenCanvas.addEventListener('touchend', endStick); screenCanvas.addEventListener('touchcancel', endStick);
+function bindTB(id, fn) { const el = document.getElementById(id); const go = (e) => { e.preventDefault(); AudioEngine.ensure(); if (state.running && !state.paused && !state.dying) fn(); }; el.addEventListener('touchstart', go, { passive: false }); el.addEventListener('mousedown', go); }
+bindTB('tb-atk', doPrimaryAction); bindTB('tb-dash', doDash); bindTB('tb-parry', doParry); bindTB('tb-interact', doInteract);
+
+function getScreenMoveDir() {
+  let dx = 0, dy = 0;
+  if (keys['KeyW'] || keys['ArrowUp']) dy -= 1;
+  if (keys['KeyS'] || keys['ArrowDown']) dy += 1;
+  if (keys['KeyA'] || keys['ArrowLeft']) dx -= 1;
+  if (keys['KeyD'] || keys['ArrowRight']) dx += 1;
+  if (dx || dy) { const l = Math.hypot(dx, dy); return { dx: dx / l, dy: dy / l }; }
+  if (stick.active && Math.hypot(stick.dx, stick.dy) > 0.08) return { dx: stick.dx, dy: stick.dy };
+  return { dx: 0, dy: 0 };
+}
+
+function tryPlaceStructure() {
+  const rec = RECIPES.find(r => r.place === state.placingType);
+  if (!rec || !canAfford(rec.cost)) { state.placingType = null; document.getElementById('place-banner').style.display = 'none'; return; }
+  const gx = Math.round(pointer.wx / 16) * 16, gy = Math.round(pointer.wy / 16) * 16;
+  if (Math.hypot(gx - state.hero.wx, gy - state.hero.wy) > 130 || sampleWorld(gx, gy).isWater) {
+    addFloat(gx, gy, 16, 'BURAYA KOYULAMAZ', '#fca5a5', 8); return;
+  }
+  spendInv(rec.cost);
+  state.structures.push({ id: Date.now() + Math.random(), type: state.placingType, wx: gx, wy: gy, lit: true });
+  if (state.placingType === 'campfire') { state.respawnWx = gx; state.respawnWy = gy + 24; showBanner('KAMP ATEŞİ KURULDU', 'Diriliş noktan güncellendi.'); }
+  AudioEngine.play('build');
+  state.placingType = null;
+  document.getElementById('place-banner').style.display = 'none';
+}
+
+// [E] ETKİLEŞİM: Çıplak elle sadece Dal, Çakıl, Meyve, yerdeki Kütük/Kaya ve Sandık/Sunak!
+function doInteract() {
+  const h = state.hero;
+  // 1. Yerdeki bırakılmış/düşmüş öğeler
+  for (let i = state.groundItems.length - 1; i >= 0; i--) {
+    const gi = state.groundItems[i];
+    if (Math.hypot(gi.wx - h.wx, gi.wy - h.wy) < 38) {
+      if (tryAddItem(gi.type, 1)) {
+        AudioEngine.play('gather');
+        addFloat(gi.wx, gi.wy, 16, `+1 ${COST_LABELS[gi.type]}`, '#f7d88b', 8);
+        state.groundItems.splice(i, 1);
+      }
+      return;
+    }
+  }
+  // 2. Depo Sandığı
+  for (const s of state.structures) {
+    if (s.type === 'chest' && Math.hypot(s.wx - h.wx, s.wy - h.wy) < 46) { openChest(s); return; }
+  }
+  // 3. Chunk objeleri (Dal, Çakıl, Meyve Çalısı, Malakor Sunağı)
+  const cx = Math.floor(h.wx / CHUNK_SIZE), cy = Math.floor(h.wy / CHUNK_SIZE);
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    const ch = chunkCache.get(getChunkKey(cx + dx, cy + dy)); if (!ch) continue;
+    for (const n of ch.nodes) {
+      if (n.depleted) continue;
+      if (Math.hypot(n.x - h.wx, n.y - h.wy) > 42) continue;
+      if (n.type === 'twig' || n.type === 'pebble' || n.type === 'berry_bush') {
+        const resKey = n.type === 'twig' ? 'twigs' : (n.type === 'pebble' ? 'pebbles' : 'berries');
+        if (tryAddItem(resKey, n.type === 'berry_bush' ? 2 : 1)) {
+          n.depleted = true; state.gathered++;
+          if (!chunkEdits.has(ch.key)) chunkEdits.set(ch.key, {});
+          chunkEdits.get(ch.key)[n.id] = true;
+          AudioEngine.play('gather');
+          addFloat(n.x, n.y, 14, `+${n.type === 'berry_bush' ? 2 : 1} ${COST_LABELS[resKey]}`, '#a7f3d0', 8);
+        }
+        return;
+      }
+      if (n.type === 'altar' && !state.bossActive) {
+        if (state.inv.shards >= 3) {
+          state.inv.shards -= 3; state.bossActive = true;
+          spawnEnemy('boss', n.x, n.y - 40);
+          AudioEngine.play('bell'); AudioEngine.setMusicState('combat');
+          document.getElementById('boss-hud').style.display = 'flex';
+          showBanner('KÜL LORDU MALAKOR UYANDI', 'Aldemir\'in kadim bekçisi karşında!');
+          updateHud();
+        } else addFloat(n.x, n.y, 26, '3 Obsidyen Parçası Gerekli!', '#f7d88b', 8);
+        return;
+      }
+    }
+  }
+}
+document.getElementById('interact-prompt').addEventListener('click', doInteract);
+
+function doPrimaryAction() {
+  const h = state.hero;
+  if (h.atkTimer > 0.04) return;
+  if (state.equipSlot === 1 && !state.dagger.held) { addFloat(h.wx, h.wy, 28, 'Hançeri Çek [Q]', '#d8b4fe', 8); return; }
+
+  h.comboStep = (h.comboStep % 3) + 1;
+  h.comboReset = 0.82;
+  h.atkTimer = h.comboStep === 3 ? 0.25 : 0.17;
+  const reach = h.comboStep === 3 ? 44 : 36;
+  const empowered = h.counterBuff > 0;
+  AudioEngine.play(h.comboStep === 3 ? 'slash3' : 'slash1');
+  state.slashes.push({ sx: isoX(h.wx, h.wy), sy: isoY(h.wx, h.wy, 14), angle: h.screenAngle, reach, step: h.comboStep, kind: h.comboStep === 3 ? 'thrust' : 'crescent', empowered, life: 0.16, maxLife: 0.16 });
+
+  // 1. ALET GEREKSİNİMLİ KAYNAK TOPLAMA (Ağaç -> Balta, Kaya/Obsidyen -> Kazma)
+  const cx = Math.floor(h.wx / CHUNK_SIZE), cy = Math.floor(h.wy / CHUNK_SIZE);
+  let hitNode = false;
+  for (let dy = -1; dy <= 1 && !hitNode; dy++) for (let dx = -1; dx <= 1 && !hitNode; dx++) {
+    const ch = chunkCache.get(getChunkKey(cx + dx, cy + dy)); if (!ch) continue;
+    for (const n of ch.nodes) {
+      if (n.depleted || n.hp > 900) continue;
+      if (Math.hypot(n.x - h.wx, n.y - h.wy) > reach + n.r) continue;
+      const isTree = n.type.startsWith('tree_');
+      const isRock = n.type === 'boulder' || n.type === 'obsidian_vein';
+      if (isTree) {
+        if (state.equipSlot !== 2) {
+          AudioEngine.play('dull');
+          addFloat(n.x, n.y, 26, 'Balta Gerekli! [C] ile üret', '#fde68a', 8);
+          hitNode = true; break;
+        }
+        n.hp -= 18; n.shake = 0.16; AudioEngine.play('wood');
+        for (let i = 0; i < 5; i++) spawnParticle(n.x, n.y, 14, (Math.random() - 0.5) * 60, -30 - Math.random() * 30, '#8c5e3c', 0.25, 2);
+        if (n.hp <= 0) {
+          n.depleted = true; state.gathered++;
+          if (!chunkEdits.has(ch.key)) chunkEdits.set(ch.key, {});
+          chunkEdits.get(ch.key)[n.id] = true;
+          const dropCount = n.type === 'tree_ancient' ? 2 : 1;
+          for (let k = 0; k < dropCount; k++) state.groundItems.push({ type: 'logs', wx: n.x + (Math.random() - 0.5) * 16, wy: n.y + (Math.random() - 0.5) * 16, life: 180 });
+          state.groundItems.push({ type: 'twigs', wx: n.x + 12, wy: n.y + 8, life: 180 });
+        }
+        hitNode = true; break;
+      } else if (isRock) {
+        if (state.equipSlot !== 3) {
+          AudioEngine.play('dull');
+          addFloat(n.x, n.y, 26, 'Kazma Gerekli! [C] ile üret', '#fde68a', 8);
+          hitNode = true; break;
+        }
+        n.hp -= 18; n.shake = 0.16; AudioEngine.play('stone');
+        for (let i = 0; i < 6; i++) spawnParticle(n.x, n.y, 12, (Math.random() - 0.5) * 70, -30 - Math.random() * 35, n.type === 'obsidian_vein' ? '#c084fc' : '#cbd5e1', 0.25, 2);
+        if (n.hp <= 0) {
+          n.depleted = true; state.gathered++;
+          if (!chunkEdits.has(ch.key)) chunkEdits.set(ch.key, {});
+          chunkEdits.get(ch.key)[n.id] = true;
+          if (n.type === 'obsidian_vein') {
+            for (let k = 0; k < 2; k++) state.groundItems.push({ type: 'shards', wx: n.x + (Math.random() - 0.5) * 14, wy: n.y + (Math.random() - 0.5) * 14, life: 180 });
+          } else {
+            state.groundItems.push({ type: 'rocks', wx: n.x, wy: n.y + 8, life: 180 });
+            state.groundItems.push({ type: 'pebbles', wx: n.x - 10, wy: n.y + 6, life: 180 });
+          }
+        }
+        hitNode = true; break;
+      }
+    }
+  }
+
+  // 2. Düşman Hasarı
+  const baseDmg = (state.equipSlot === 1 ? (h.comboStep === 3 ? 22 : 12) + (state.tools.daggerLv - 1) * 5 : 8);
+  for (const e of [...state.enemies]) {
+    if (Math.hypot(e.wx - h.wx, e.wy - h.wy) > reach + e.r) continue;
+    let dmg = baseDmg;
+    if (h.counterBuff > 0) { dmg = Math.round(dmg * 1.9); h.counterBuff = 0; addFloat(e.wx, e.wy, 36, `KARŞI! ${dmg}`, '#f7d88b', 10); }
+    else addFloat(e.wx, e.wy, 32, `${dmg}`, '#f3ead8', 8);
+    AudioEngine.play('hit'); damageEnemy(e, dmg);
+    state.hitstop = h.comboStep === 3 ? 0.065 : 0.025;
+    state.shakeX += Math.cos(h.screenAngle) * 2.5; state.shakeY += Math.sin(h.screenAngle) * 2.5;
+  }
+}
+
+function doParry() {
+  const h = state.hero;
+  if (h.parryCd > 0) return;
+  h.parryTimer = 0.25; h.parryCd = 0.52;
+  let parried = false;
+  for (const e of state.enemies) {
+    if (e.telegraph > 0 && Math.hypot(e.wx - h.wx, e.wy - h.wy) <= e.atkRange + 24) {
+      parried = true; e.telegraph = 0; e.stun = 2.0;
+      addFloat(e.wx, e.wy, 38, 'KIRILDI!', '#f7d88b', 10);
+      state.clashStars.push({ sx: isoX((h.wx + e.wx) * 0.5, (h.wy + e.wy) * 0.5), sy: isoY((h.wx + e.wx) * 0.5, (h.wy + e.wy) * 0.5, 16), life: 0.24, maxLife: 0.24 });
+    }
+  }
+  for (const p of state.projectiles) {
+    if (!p.fromHero && Math.hypot(p.wx - h.wx, p.wy - h.wy) <= 30) {
+      parried = true; p.fromHero = true; p.vx = -p.vx * 2; p.vy = -p.vy * 2; p.dmg = 24;
+      addFloat(p.wx, p.wy, 22, 'YANSITILDI!', '#f7d88b', 9);
+    }
+  }
+  if (parried) { AudioEngine.play('parry'); state.hitstop = 0.09; state.impactFrames = 1; h.invuln = 0.5; h.counterBuff = 2.4; h.parryCd = 0; updateHud(); }
+}
+
+function doDash() {
+  const h = state.hero;
+  if (h.dashes <= 0 || h.dashTimer > 0.04) return;
+  h.dashes--; if (h.dashRecharge <= 0) h.dashRecharge = 1.0;
+  h.dashTimer = 0.16; h.invuln = 0.24;
+  const mv = getScreenMoveDir();
+  const sdx = (mv.dx || mv.dy) ? mv.dx : Math.cos(h.screenAngle);
+  const sdy = (mv.dx || mv.dy) ? mv.dy : Math.sin(h.screenAngle);
+  const wv = screenToWorld(sdx, sdy), wl = Math.hypot(wv.wx, wv.wy) || 1;
+  h.dashDx = wv.wx / wl; h.dashDy = wv.wy / wl;
+  AudioEngine.play('dash'); updateHud();
+}
+
+function doThrowOrRecall() {
+  const h = state.hero, d = state.dagger;
+  if (d.held) {
+    if (d.cd > 0) { addFloat(h.wx, h.wy, 28, `${d.cd.toFixed(1)}s`, '#d8b4fe', 8); return; }
+    const wv = screenToWorld(Math.cos(h.screenAngle), Math.sin(h.screenAngle)), wl = Math.hypot(wv.wx, wv.wy) || 1;
+    d.held = false; d.returning = false; d.embedded = false;
+    d.wx = h.wx; d.wy = h.wy; d.vx = (wv.wx / wl) * 260; d.vy = (wv.wy / wl) * 260;
+    d.life = 0.55; d.embedTimer = 5.0; d.hitSet = new Set();
+    AudioEngine.play('throw');
+  } else if (!d.returning) {
+    d.returning = true; d.embedded = false; d.hitSet = new Set(); AudioEngine.play('recall');
+  }
+  updateHud();
+}
+
+function damageEnemy(e, dmg) {
+  e.hp -= dmg; e.flash = 0.12;
+  for (let i = 0; i < 6; i++) spawnParticle(e.wx, e.wy, 16, (Math.random() - 0.5) * 90, -25 - Math.random() * 40, i % 2 === 0 ? '#e9d5ff' : '#d4a650', 0.22, 2);
+  if (e.hp <= 0) {
+    state.kills++;
+    const idx = state.enemies.indexOf(e); if (idx !== -1) state.enemies.splice(idx, 1);
+    state.groundItems.push({ type: 'shards', wx: e.wx, wy: e.wy, life: 180 });
+    if (e.type === 'boss') { state.bossActive = false; document.getElementById('boss-hud').style.display = 'none'; showBanner('MALAKOR DÜŞTÜ', 'Aldemir\'in gölgesi arındı!'); AudioEngine.setMusicState('day'); }
+  } else if (e.type === 'boss') {
+    document.getElementById('boss-hp-fill').style.width = `${(e.hp / e.maxHp) * 100}%`;
+    if (!e.phase2 && e.hp < e.maxHp * 0.55) { e.phase2 = true; AudioEngine.play('bell'); showBanner('MALAKOR\'UN ÖFKESİ', 'Volkanik kılıç alev aldı!'); }
+  }
+}
+
+function triggerInkDeath() {
+  state.dying = true; state.deathElapsed = 0; state.hitstop = 0.18; state.impactFrames = 1;
+  state.inkDrops = []; state.inkRibbons = []; state.inkPuddle = { r: 2, alpha: 0 };
+  state.dagger.held = false; state.dagger.embedded = true; state.dagger.returning = false;
+  state.dagger.wx = state.hero.wx + 12; state.dagger.wy = state.hero.wy;
+  AudioEngine.setMusicState('death'); AudioEngine.play('inkDeath');
+  document.getElementById('hud-layer').classList.add('faded');
+}
+
+function damageHero(dmg) {
+  const h = state.hero;
+  if (h.invuln > 0 || state.dying || !state.running) return;
+  h.hp = Math.max(0, h.hp - dmg); h.invuln = 0.6;
+  state.shakeY += 4; AudioEngine.play('hurt'); addFloat(h.wx, h.wy, 28, `-${dmg}`, '#fda4af', 9); updateHud();
+  if (h.hp <= 0) triggerInkDeath();
+}
+
+let eid = 1;
+function spawnEnemy(type, wx, wy) {
+  const hpT = { vanguard: 76, stalker: 56, hierophant: 68, boss: 520 };
+  const maxHp = hpT[type] || 70;
+  state.enemies.push({
+    id: eid++, type, wx, wy, screenAngle: 0, hp: maxHp, maxHp,
+    r: type === 'boss' ? 18 : 10, h: type === 'boss' ? 54 : 34,
+    speed: type === 'stalker' ? 66 : (type === 'boss' ? 58 : 42),
+    atkRange: type === 'boss' ? 54 : 32,
+    cd: 1.0, telegraph: 0, stun: 0, flash: 0, phase2: false
+  });
+}
+
+// === LEAF: 11a_update.js ===
+// ============================================================================
+// 11. GÜNCELLEME & 60 FPS İZOMETRİK RENDER DÖNGÜSÜ
+// ============================================================================
+function getNightAlpha() {
+  const u = (state.dayTime % DAY_DURATION) / DAY_DURATION;
+  if (u < 0.56) return 0;
+  if (u < 0.68) return ((u - 0.56) / 0.12) * 0.72;
+  if (u < 0.92) return 0.72;
+  return (1 - (u - 0.92) / 0.08) * 0.72;
+}
+
+function update(rawDt) {
+  state.time += rawDt;
+  state.shakeX *= Math.pow(0.001, rawDt); state.shakeY *= Math.pow(0.001, rawDt);
+  for (const ch of chunkCache.values()) {
+    for (let i = 0; i < ch.nodes.length; i++) {
+      if (ch.nodes[i].shake > 0) ch.nodes[i].shake = Math.max(0, ch.nodes[i].shake - rawDt);
+    }
+  }
+
+  for (let i = 0; i < particlePool.length; i++) {
+    const p = particlePool[i]; if (!p.active) continue;
+    p.life -= rawDt; p.sx += p.vx * rawDt; p.sy += p.vy * rawDt; p.vy += p.grav * rawDt;
+    if (p.life <= 0) p.active = false;
+  }
+  for (let i = 0; i < floatPool.length; i++) {
+    const f = floatPool[i]; if (!f.active) continue;
+    f.life -= rawDt; f.sx += f.vx * rawDt; f.sy += f.vy * rawDt; f.vy += 40 * rawDt;
+    if (f.life <= 0) f.active = false;
+  }
+
+  const h = state.hero;
+  const hSx = isoX(h.wx, h.wy), hSy = isoY(h.wx, h.wy);
+
+  if (!state.running || state.paused) { CloakSim.update(hSx, hSy, 0, 0, state.time, 0); return; }
+  if (state.hitstop > 0) { state.hitstop -= rawDt; return; }
+
+  // 4 AŞAMALI MÜREKKEP ÖLÜMÜ
+  if (state.dying) {
+    state.deathElapsed += rawDt;
+    CloakSim.update(hSx, hSy, 0, 0, state.time, 0, state.deathElapsed > 0.45);
+    if (state.deathElapsed >= 2.0 && state.deathElapsed <= 3.7) {
+      const prog = (state.deathElapsed - 2.0) / 1.7;
+      const bandY = hSy - 32 + prog * 30;
+      if (state.inkDrops.length < 48 && Math.random() < 0.85) {
+        state.inkDrops.push({ sx: hSx + (Math.random() - 0.5) * 11, sy: bandY, vx: (Math.random() - 0.5) * 18, vy: -8 - Math.random() * 14, floorY: hSy + (Math.random() - 0.5) * 6, sz: 1.8 + Math.random() * 1.4 });
+      }
+      if (state.inkRibbons.length < 6 && Math.random() < 0.25) {
+        state.inkRibbons.push({ sx: hSx + (Math.random() - 0.5) * 8, sy: bandY, phase: Math.random() * 6, life: 1.8, maxLife: 1.8 });
+      }
+      state.inkPuddle.r = Math.min(26, state.inkPuddle.r + rawDt * 15);
+      state.inkPuddle.alpha = Math.min(0.92, state.inkPuddle.alpha + rawDt * 0.8);
+    }
+    for (let i = state.inkDrops.length - 1; i >= 0; i--) {
+      const dr = state.inkDrops[i]; dr.sx += dr.vx * rawDt; dr.sy += dr.vy * rawDt; dr.vy += 140 * rawDt;
+      if (dr.sy >= dr.floorY) state.inkDrops.splice(i, 1);
+    }
+    for (let i = state.inkRibbons.length - 1; i >= 0; i--) {
+      const rb = state.inkRibbons[i]; rb.life -= rawDt; rb.sy -= 18 * rawDt; rb.sx += Math.sin(state.time * 4 + rb.phase) * 9 * rawDt;
+      if (rb.life <= 0) state.inkRibbons.splice(i, 1);
+    }
+    if (state.deathElapsed >= 3.95) {
+      state.running = false; state.dying = false;
+      document.getElementById('title-kicker').textContent = 'ALDEMİR // MÜREKKEP ÇÖZÜLMESİ';
+      document.getElementById('title-heading').textContent = 'MÜREKKEP SÖNDÜ';
+      document.getElementById('title-sub').textContent = 'Kamp ateşin ve sandığın seni bekliyor...';
+      const ds = document.getElementById('death-stats'); ds.style.display = 'flex';
+      ds.innerHTML = `<span>GÜN: ${state.day}</span><span>✦</span><span>TOPLANAN: ${state.gathered}</span><span>✦</span><span>YENİLEN: ${state.kills}</span>`;
+      document.getElementById('btn-continue').style.display = 'inline-block';
+      document.getElementById('title-modal').classList.remove('hidden');
+    }
+    return;
+  }
+
+  const prevDay = Math.floor(state.dayTime / DAY_DURATION);
+  state.dayTime += rawDt;
+  if (Math.floor(state.dayTime / DAY_DURATION) > prevDay) {
+    state.day++; showBanner(`GÜN ${state.day} // ŞAFAK`, 'Güneş Aldemir\'in izometrik vadilerine yeniden doğdu.');
+  }
+  const nightA = getNightAlpha();
+  if (!state.bossActive) AudioEngine.setMusicState(nightA > 0.4 ? 'night' : 'day');
+
+  // Düşman doğuşu
+  state.spawnTimer -= rawDt;
+  if (state.spawnTimer <= 0 && state.enemies.length < (nightA > 0.45 ? 10 : 5)) {
+    state.spawnTimer = nightA > 0.45 ? 7 : 15;
+    const a = Math.random() * Math.PI * 2, sx = h.wx + Math.cos(a) * 260, sy = h.wy + Math.sin(a) * 260;
+    if (!sampleWorld(sx, sy).isWater) spawnEnemy(Math.random() < 0.45 ? 'vanguard' : (Math.random() < 0.6 ? 'stalker' : 'hierophant'), sx, sy);
+  }
+
+  for (const s of state.structures) {
+    if (s.type === 'campfire' && s.lit && Math.hypot(s.wx - h.wx, s.wy - h.wy) < 85 && h.hp < h.maxHp) h.hp = Math.min(h.maxHp, h.hp + rawDt * 4);
+  }
+
+  if (h.atkTimer > 0) h.atkTimer -= rawDt;
+  if (h.parryTimer > 0) h.parryTimer -= rawDt;
+  if (h.parryCd > 0) h.parryCd -= rawDt;
+  if (h.counterBuff > 0) h.counterBuff -= rawDt;
+  if (h.invuln > 0) h.invuln -= rawDt;
+  if (h.comboReset > 0) { h.comboReset -= rawDt; if (h.comboReset <= 0) h.comboStep = 0; }
+  if (state.dagger.cd > 0) state.dagger.cd = Math.max(0, state.dagger.cd - rawDt);
+  if (h.dashes < h.maxDashes) { h.dashRecharge -= rawDt; if (h.dashRecharge <= 0) { h.dashes++; h.dashRecharge = h.dashes < h.maxDashes ? 1.0 : 0; updateHud(); } }
+
+  // Fare -> İzometrik Dünya Koordinatı
+  const ptrRelSx = pointer.px - Viewport.pixelW * 0.5 + state.camSx;
+  const ptrRelSy = pointer.py - Viewport.pixelH * 0.5 + state.camSy;
+  const pwCoords = screenToWorld(ptrRelSx, ptrRelSy);
+  pointer.wx = pwCoords.wx; pointer.wy = pwCoords.wy;
+  if (touchUI.classList.contains('hidden')) h.screenAngle = Math.atan2(ptrRelSy - hSy, ptrRelSx - hSx);
+  else { const mv = getScreenMoveDir(); if (mv.dx || mv.dy) h.screenAngle = Math.atan2(mv.dy, mv.dx); }
+
+  const oldSx = hSx, oldSy = hSy;
+  const mv = getScreenMoveDir();
+  let nwx = h.wx, nwy = h.wy;
+  const weightSlow = heavyCount() >= 3 ? 0.84 : (heavyCount() > 0 ? 0.92 : 1.0);
+  if (h.dashTimer > 0) {
+    h.dashTimer -= rawDt;
+    nwx += h.dashDx * 260 * rawDt; nwy += h.dashDy * 260 * rawDt;
+    if (Math.random() < 0.7) state.afterimages.push({ sx: hSx, sy: hSy, life: 0.16 });
+  } else if (mv.dx || mv.dy) {
+    const wv = screenToWorld(mv.dx, mv.dy), wl = Math.hypot(wv.wx, wv.wy) || 1;
+    nwx += (wv.wx / wl) * h.speed * weightSlow * rawDt;
+    nwy += (wv.wy / wl) * h.speed * weightSlow * rawDt;
+  }
+  if (!sampleWorld(nwx, h.wy).isWater) h.wx = nwx;
+  if (!sampleWorld(h.wx, nwy).isWater) h.wy = nwy;
+
+  const newSx = isoX(h.wx, h.wy), newSy = isoY(h.wx, h.wy);
+  h.svx = (newSx - oldSx) / Math.max(0.001, rawDt); h.svy = (newSy - oldSy) / Math.max(0.001, rawDt);
+  CloakSim.update(newSx, newSy, h.svx, h.svy, state.time, h.dashTimer);
+
+  // Hançer Fırlat & Çek
+  const dg = state.dagger;
+  if (!dg.held) {
+    if (dg.returning) {
+      const dx = h.wx - dg.wx, dy = h.wy - dg.wy, d = Math.hypot(dx, dy) || 1;
+      dg.wx += (dx / d) * 290 * rawDt; dg.wy += (dy / d) * 290 * rawDt;
+      if (d < 18) { dg.held = true; dg.cd = dg.maxCd; updateHud(); }
+    } else if (!dg.embedded) {
+      dg.life -= rawDt; dg.wx += dg.vx * rawDt; dg.wy += dg.vy * rawDt;
+      if (dg.life <= 0) { dg.embedded = true; AudioEngine.play('hit'); }
+    } else {
+      dg.embedTimer -= rawDt;
+      if (dg.embedTimer <= 0) { dg.returning = true; dg.embedded = false; dg.hitSet = new Set(); }
+    }
+    if (!dg.embedded || dg.returning) {
+      for (const e of [...state.enemies]) {
+        if (dg.hitSet && dg.hitSet.has(e.id)) continue;
+        if (Math.hypot(e.wx - dg.wx, e.wy - dg.wy) < e.r + 14) {
+          if (dg.hitSet) dg.hitSet.add(e.id);
+          const dmg = dg.returning ? 17 : 13;
+          addFloat(e.wx, e.wy, 32, `${dmg}`, '#d8b4fe', 9);
+          AudioEngine.play('hit'); damageEnemy(e, dmg);
+          if (!dg.returning) { dg.embedded = true; break; }
+        }
+      }
+    }
+  }
+
+  for (let i = state.enemies.length - 1; i >= 0; i--) {
+    const e = state.enemies[i];
+    if (e.flash > 0) e.flash -= rawDt;
+    if (e.stun > 0) { e.stun -= rawDt; continue; }
+    const dx = h.wx - e.wx, dy = h.wy - e.wy, dist = Math.hypot(dx, dy) || 1;
+    if (dist > 440 && e.type !== 'boss') { state.enemies.splice(i, 1); continue; }
+    e.screenAngle = Math.atan2(isoY(h.wx, h.wy) - isoY(e.wx, e.wy), isoX(h.wx, h.wy) - isoX(e.wx, e.wy));
+
+    if (e.telegraph > 0) {
+      e.telegraph -= rawDt;
+      if (e.telegraph <= 0) {
+        if (e.type === 'hierophant') {
+          AudioEngine.play('arcane');
+          state.projectiles.push({ fromHero: false, wx: e.wx, wy: e.wy, vx: (dx / dist) * 125, vy: (dy / dist) * 125, dmg: 13, life: 2.5, seed: Math.random() * 9 });
+        } else if (e.type === 'boss') {
+          if (dist <= e.atkRange) damageHero(19);
+          for (let k = 0; k < 5; k++) {
+            const a = Math.atan2(dy, dx) + (k / 5) * Math.PI * 2;
+            state.projectiles.push({ fromHero: false, wx: e.wx, wy: e.wy, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115, dmg: 12, life: 2.4, seed: k });
+          }
+          AudioEngine.play('arcane');
+        } else if (dist <= e.atkRange) damageHero(11);
+      }
+    } else {
+      e.cd -= rawDt;
+      if (e.type === 'hierophant') {
+        if (dist > 135) { const ex = e.wx + (dx / dist) * e.speed * rawDt, ey = e.wy + (dy / dist) * e.speed * rawDt; if (!sampleWorld(ex, ey).isWater) { e.wx = ex; e.wy = ey; } }
+        else if (e.cd <= 0) { e.telegraph = 0.54; e.cd = 2.2; }
+      } else {
+        if (dist > e.atkRange * 0.85) { const ex = e.wx + (dx / dist) * e.speed * rawDt, ey = e.wy + (dy / dist) * e.speed * rawDt; if (!sampleWorld(ex, ey).isWater) { e.wx = ex; e.wy = ey; } }
+        else if (e.cd <= 0) { e.telegraph = 0.52; e.cd = 1.75; }
+      }
+    }
+  }
+
+  for (let i = state.projectiles.length - 1; i >= 0; i--) {
+    const p = state.projectiles[i]; p.life -= rawDt; p.wx += p.vx * rawDt; p.wy += p.vy * rawDt;
+    let rem = p.life <= 0;
+    if (!rem && p.fromHero) { for (const e of [...state.enemies]) if (Math.hypot(e.wx - p.wx, e.wy - p.wy) < e.r + 10) { rem = true; damageEnemy(e, p.dmg); break; } }
+    else if (!rem && Math.hypot(h.wx - p.wx, h.wy - p.wy) < 14) { rem = true; damageHero(p.dmg); }
+    if (rem) state.projectiles.splice(i, 1);
+  }
+
+  for (let i = state.slashes.length - 1; i >= 0; i--) { state.slashes[i].life -= rawDt; if (state.slashes[i].life <= 0) state.slashes.splice(i, 1); }
+  for (let i = state.clashStars.length - 1; i >= 0; i--) { state.clashStars[i].life -= rawDt; if (state.clashStars[i].life <= 0) state.clashStars.splice(i, 1); }
+  for (let i = state.afterimages.length - 1; i >= 0; i--) { state.afterimages[i].life -= rawDt; if (state.afterimages[i].life <= 0) state.afterimages.splice(i, 1); }
+
+  // Etkileşim ipucu
+  const ip = document.getElementById('interact-prompt');
+  let pTxt = '';
+  for (const gi of state.groundItems) if (Math.hypot(gi.wx - h.wx, gi.wy - h.wy) < 38) { pTxt = `✦ AL: ${COST_LABELS[gi.type].toUpperCase()} [E] ✦`; break; }
+  if (!pTxt) for (const s of state.structures) if (s.type === 'chest' && Math.hypot(s.wx - h.wx, s.wy - h.wy) < 46) { pTxt = '✦ DEPO SANDIĞINI AÇ [E] ✦'; break; }
+  if (!pTxt) {
+    const cx = Math.floor(h.wx / CHUNK_SIZE), cy = Math.floor(h.wy / CHUNK_SIZE);
+    for (let dy = -1; dy <= 1 && !pTxt; dy++) for (let dx = -1; dx <= 1 && !pTxt; dx++) {
+      const ch = chunkCache.get(getChunkKey(cx + dx, cy + dy)); if (!ch) continue;
+      for (const n of ch.nodes) if (!n.depleted && Math.hypot(n.x - h.wx, n.y - h.wy) < 40) {
+        if (n.type === 'twig') { pTxt = '✦ KURU DAL TOPLA [E] ✦'; break; }
+        if (n.type === 'pebble') { pTxt = '✦ ÇAKIL TAŞI TOPLA [E] ✦'; break; }
+        if (n.type === 'berry_bush') { pTxt = '✦ YABANİ MEYVE TOPLA [E] ✦'; break; }
+        if (n.type === 'altar' && !state.bossActive) { pTxt = '✦ MALAKOR\'U ÇAĞIR (3 OBS) [E] ✦'; break; }
+      }
+    }
+  }
+  ip.style.display = pTxt ? 'block' : 'none';
+  if (pTxt) ip.textContent = pTxt;
+
+  state.camSx += (newSx - state.camSx) * Math.min(1, rawDt * 8);
+  state.camSy += (newSy - 10 - state.camSy) * Math.min(1, rawDt * 8);
+}
+
+// === LEAF: 11b_render.js ===
+// ============================================================================
+// 11B. 60 FPS 3D İZOMETRİK RENDER (ZEMİN -> YÖNLÜ GÖLGELER -> Z-SIRALI 3D OBJELER)
+// ============================================================================
+const SHADOW_META = {
+  pillar: { rx: 12, h: 58 },
+  ruin_wall: { rx: 14, h: 28 },
+  tree_sapling: { rx: 7, h: 24 },
+  tree_young: { rx: 10, h: 38 },
+  tree_medium: { rx: 13, h: 52 },
+  tree_ancient: { rx: 18, h: 72 },
+  boulder: { rx: 13, h: 22 },
+  obsidian_vein: { rx: 12, h: 38 },
+  stump: { rx: 8, h: 8 },
+  chest: { rx: 10, h: 14 },
+  lantern: { rx: 7, h: 42 },
+  stone_wall: { rx: 13, h: 20 },
+  altar: { rx: 15, h: 28 }
+};
+
+function renderGame() {
+  const pw = Viewport.pixelW, ph = Viewport.pixelH;
+  ctx.fillStyle = '#122424'; ctx.fillRect(0, 0, pw, ph);
+
+  ctx.save();
+  ctx.translate(Math.round(pw * 0.5 + state.shakeX), Math.round(ph * 0.5 + state.shakeY));
+  ctx.translate(-Math.round(state.camSx), -Math.round(state.camSy));
+
+  const h = state.hero;
+  const cx0 = Math.floor(h.wx / CHUNK_SIZE), cy0 = Math.floor(h.wy / CHUNK_SIZE);
+  const visibleChunks = [];
+
+  // PASS 1: ÖN-PİŞİRİLMİŞ 3D İZOMETRİK ZEMİN & ÇÖKÜK DERELER
+  for (let dy = -1; dy <= 1; dy++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const ch = getOrBuildChunk(cx0 + dx, cy0 + dy);
+      visibleChunks.push(ch);
+      const sx = isoX(ch.baseWx, ch.baseWy) - ch.oxPx;
+      const sy = isoY(ch.baseWx, ch.baseWy) - ch.oyPx;
+      ctx.drawImage(ch.terrain, Math.round(sx), Math.round(sy));
+    }
+  }
+
+  // Akarsu dalga animasyonları (çökük su yüzeyinde, +4px aşağıda)
+  ctx.fillStyle = 'rgba(186, 230, 253, 0.52)';
+  const wShift = Math.sin(state.time * 3.5) * 4;
+  for (const ch of visibleChunks) {
+    for (let i = 0; i < ch.waterTiles.length; i += 2) {
+      const wt = ch.waterTiles[i];
+      ctx.fillRect(Math.round(isoX(wt.wx, wt.wy) + wShift - 3), Math.round(isoY(wt.wx, wt.wy) + 4), 6, 1);
+    }
+  }
+
+  // Ölüm Mürekkep Göleti
+  if (state.dying && state.inkPuddle.alpha > 0.01) {
+    ctx.save(); ctx.globalAlpha = state.inkPuddle.alpha;
+    ctx.fillStyle = '#09060f';
+    ctx.beginPath(); ctx.ellipse(isoX(h.wx, h.wy), isoY(h.wx, h.wy) + 1, state.inkPuddle.r, state.inkPuddle.r * ISO_RATIO, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+  }
+
+  const minSx = state.camSx - pw * 0.5 - 96, maxSx = state.camSx + pw * 0.5 + 96;
+  const minSy = state.camSy - ph * 0.5 - 96, maxSy = state.camSy + ph * 0.5 + 96;
+  const hSx = isoX(h.wx, h.wy), hSy = isoY(h.wx, h.wy);
+
+  // PASS 2: TUTARLI YÖNLÜ AÇILI ZEMİN GÖLGELERİ (Tüm 3D gövdelerden ÖNCE zemine düşer!)
+  const nightA = getNightAlpha();
+  const shadowAlpha = Math.max(0.14, 0.34 * (1 - nightA * 0.55));
+  for (const ch of visibleChunks) {
+    for (const n of ch.nodes) {
+      const key = n.depleted ? (n.type.startsWith('tree_') ? 'stump' : null) : n.type;
+      const sm = key && SHADOW_META[key];
+      if (!sm) continue;
+      const sx = isoX(n.x, n.y), sy = isoY(n.x, n.y);
+      if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+      drawDirectionalShadow(ctx, sx, sy + 1, sm.rx, sm.h, shadowAlpha);
+    }
+  }
+  for (const s of state.structures) {
+    const sm = SHADOW_META[s.type]; if (!sm) continue;
+    const sx = isoX(s.wx, s.wy), sy = isoY(s.wx, s.wy);
+    if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+    drawDirectionalShadow(ctx, sx, sy + 1, sm.rx, sm.h, shadowAlpha);
+  }
+  for (const e of state.enemies) {
+    const sx = isoX(e.wx, e.wy), sy = isoY(e.wx, e.wy);
+    if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+    drawDirectionalShadow(ctx, sx, sy + 1, e.r + 1.5, e.h || 34, shadowAlpha + 0.04);
+  }
+  if (!state.dying || state.deathElapsed < 3.2) {
+    drawDirectionalShadow(ctx, hSx, hSy + 1, 9, (state.dying && state.deathElapsed > 0.45) ? 16 : 30, shadowAlpha + 0.04);
+  }
+
+  // PASS 3: Z-SIRALI 3D İZOMETRİK OBJELER, YAPILAR, DÜŞMANLAR VE KAHRAMAN
+  const drawList = [];
+  const lightSources = [];
+
+  for (const ch of visibleChunks) {
+    for (const n of ch.nodes) {
+      const sx = isoX(n.x, n.y), sy = isoY(n.x, n.y);
+      if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+      if (n.type === 'altar') lightSources.push({ sx, sy: sy - 20, r: 85 });
+      drawList.push({ depth: n.x + n.y, draw: () => {
+        const key = n.depleted ? (n.type.startsWith('tree_') ? 'stump' : null) : n.type;
+        if (!key || !ATLAS[key]) return;
+        const sp = ATLAS[key], shx = n.shake > 0 ? Math.round(Math.sin(state.time * 65) * 2) : 0;
+        const behind = (n.type.startsWith('tree_') || n.type === 'pillar') && (n.x + n.y > h.wx + h.wy) && Math.hypot(sx - hSx, sy - 26 - hSy) < 38;
+        if (behind) { ctx.save(); ctx.globalAlpha = 0.5; }
+        ctx.drawImage(sp.canvas, Math.round(sx - sp.ox + shx), Math.round(sy - sp.oy));
+        if (behind) ctx.restore();
+      }});
+    }
+  }
+
+  for (const s of state.structures) {
+    const sx = isoX(s.wx, s.wy), sy = isoY(s.wx, s.wy);
+    if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+    if (s.type === 'campfire' || s.type === 'lantern') lightSources.push({ sx, sy: sy - 14, r: s.type === 'campfire' ? 120 : 98 });
+    drawList.push({ depth: s.wx + s.wy, draw: () => {
+      const sp = ATLAS[s.type]; if (!sp) return;
+      ctx.drawImage(sp.canvas, Math.round(sx - sp.ox), Math.round(sy - sp.oy));
+      if (s.type === 'campfire' && s.lit) {
+        const f = Math.round(Math.sin(state.time * 14 + s.wx) * 1.5);
+        ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.drawImage(GLOW_FIRE, Math.round(sx - 44), Math.round(sy - 34), 88, 56); ctx.restore();
+        ctx.fillStyle = '#f97316'; ctx.fillRect(Math.round(sx - 3 + f), Math.round(sy - 11), 6, 8);
+        ctx.fillStyle = '#fde047'; ctx.fillRect(Math.round(sx - 1 - f), Math.round(sy - 9), 3, 5);
+      }
+    }});
+  }
+
+  for (const gi of state.groundItems) {
+    const sx = isoX(gi.wx, gi.wy), sy = isoY(gi.wx, gi.wy);
+    drawList.push({ depth: gi.wx + gi.wy, draw: () => {
+      drawContactAO(ctx, sx, sy + 1, 5, 5 * ISO_RATIO, 0.45);
+      const bob = Math.round(Math.sin(state.time * 5 + gi.wx) * 1.5);
+      ctx.fillStyle = INK; ctx.fillRect(Math.round(sx - 4), Math.round(sy - 6 + bob), 8, 6);
+      ctx.fillStyle = gi.type === 'logs' ? PAL.wood.lit : (gi.type === 'rocks' ? PAL.rock.top : (gi.type === 'shards' ? '#c084fc' : '#fde047'));
+      ctx.fillRect(Math.round(sx - 3), Math.round(sy - 5 + bob), 6, 4);
+    }});
+  }
+
+  for (const e of state.enemies) {
+    const sx = isoX(e.wx, e.wy), sy = isoY(e.wx, e.wy);
+    if (sx < minSx || sx > maxSx || sy < minSy || sy > maxSy) continue;
+    drawList.push({ depth: e.wx + e.wy, draw: () => {
+      if (e.telegraph > 0) {
+        ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.ellipse(sx, sy, e.atkRange * ISO_X, e.atkRange * ISO_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      drawEnemyIso(ctx, sx, sy, e, state.time, false);
+      if (e.type !== 'boss') {
+        ctx.fillStyle = INK; ctx.fillRect(Math.round(sx - 10), Math.round(sy - e.h - 6), 20, 4);
+        ctx.fillStyle = '#f43f5e'; ctx.fillRect(Math.round(sx - 9), Math.round(sy - e.h - 5), Math.ceil(18 * Math.max(0, e.hp / e.maxHp)), 2);
+      }
+    }});
+  }
+
+  for (const af of state.afterimages) {
+    ctx.save(); ctx.globalAlpha = af.life * 2.5;
+    ctx.fillStyle = '#9333ea'; ctx.fillRect(Math.round(af.sx - 5), Math.round(af.sy - 26), 10, 24);
+    ctx.restore();
+  }
+
+  const dissolve = state.dying ? Math.max(0, Math.min(1, (state.deathElapsed - 2.0) / 1.7)) : 0;
+  const fracture = state.dying && state.deathElapsed > 0.85 && state.deathElapsed < 2.6 ? 1 : 0;
+  drawList.push({ depth: h.wx + h.wy, draw: () => {
+    drawHeroIso(ctx, hSx, hSy, {
+      angle: h.screenAngle, speed: (h.dashTimer > 0 || getScreenMoveDir().dx || getScreenMoveDir().dy) ? 1 : 0,
+      time: state.time, atkTimer: h.atkTimer, comboStep: h.comboStep, dashTimer: h.dashTimer,
+      parryTimer: h.parryTimer, kneel: state.dying && state.deathElapsed > 0.45,
+      dissolve, fracture, counterBuff: h.counterBuff, equipSlot: state.equipSlot, previewMode: false
+    });
+  }});
+
+  drawList.sort((a, b) => a.depth - b.depth);
+  for (let i = 0; i < drawList.length; i++) drawList[i].draw();
+
+  if (!state.dagger.held) {
+    const dsx = isoX(state.dagger.wx, state.dagger.wy), dsy = isoY(state.dagger.wx, state.dagger.wy, 10);
+    if (!state.dying) {
+      ctx.strokeStyle = 'rgba(216, 180, 254, 0.45)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(Math.round(hSx), Math.round(hSy - 14)); ctx.lineTo(Math.round(dsx), Math.round(dsy)); ctx.stroke();
+    }
+    drawEquippedTool(ctx, dsx, dsy, state.dagger.embedded ? Math.PI * 0.48 : state.time * 22, 1, true);
+  }
+
+  // Yerleştirme Önizlemesi
+  if (state.placingType && ATLAS[state.placingType]) {
+    const gx = Math.round(pointer.wx / 16) * 16, gy = Math.round(pointer.wy / 16) * 16;
+    const gsx = isoX(gx, gy), gsy = isoY(gx, gy);
+    const ok = Math.hypot(gx - h.wx, gy - h.wy) <= 130 && !sampleWorld(gx, gy).isWater;
+    const sp = ATLAS[state.placingType];
+    ctx.save(); ctx.globalAlpha = 0.72;
+    ctx.drawImage(sp.canvas, Math.round(gsx - sp.ox), Math.round(gsy - sp.oy));
+    ctx.strokeStyle = ok ? '#34d399' : '#f43f5e'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(gsx, gsy, 16, 16 * ISO_RATIO, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  for (const sl of state.slashes) drawPixelSlash(ctx, sl);
+  for (const pr of state.projectiles) drawRunicOrb(ctx, isoX(pr.wx, pr.wy), isoY(pr.wx, pr.wy, 16), pr, state.time);
+
+  for (const cs of state.clashStars) {
+    const p = cs.life / cs.maxLife, len = Math.round(24 * (1.2 - p * 0.3));
+    ctx.save(); ctx.translate(Math.round(cs.sx), Math.round(cs.sy)); ctx.fillStyle = '#fde047';
+    ctx.fillRect(-len, -1, len * 2, 2); ctx.fillRect(-1, -len, 2, len * 2);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-3, -3, 6, 6); ctx.restore();
+  }
+
+  if (state.dying) {
+    for (const dr of state.inkDrops) {
+      ctx.fillStyle = '#0c0714'; ctx.fillRect(Math.round(dr.sx), Math.round(dr.sy), Math.round(dr.sz), Math.round(dr.sz));
+      ctx.fillStyle = '#d8b4fe'; ctx.fillRect(Math.round(dr.sx), Math.round(dr.sy), 1, 1);
+    }
+    for (const rb of state.inkRibbons) {
+      ctx.globalAlpha = Math.max(0, rb.life / rb.maxLife);
+      ctx.fillStyle = '#180f29'; ctx.fillRect(Math.round(rb.sx), Math.round(rb.sy), 2, 5);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  for (let i = 0; i < particlePool.length; i++) {
+    const p = particlePool[i]; if (!p.active) continue;
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
+    ctx.fillRect(Math.round(p.sx), Math.round(p.sy), p.sz, p.sz);
+  }
+  ctx.globalAlpha = 1;
+
+  for (let i = 0; i < floatPool.length; i++) {
+    const f = floatPool[i]; if (!f.active) continue;
+    ctx.font = `700 ${f.size}px Cinzel, serif`; ctx.textAlign = 'center';
+    ctx.fillStyle = INK; ctx.fillText(f.text, Math.round(f.sx + 1), Math.round(f.sy + 1));
+    ctx.fillStyle = f.color; ctx.fillText(f.text, Math.round(f.sx), Math.round(f.sy));
+  }
+  ctx.restore();
+
+  // GECE AYDINLATMA KATMANI
+  if (nightA > 0.02) {
+    lCtx.globalCompositeOperation = 'source-over';
+    lCtx.clearRect(0, 0, 160, 90);
+    lCtx.fillStyle = `rgba(10, 11, 28, ${nightA})`;
+    lCtx.fillRect(0, 0, 160, 90);
+    lCtx.globalCompositeOperation = 'destination-out';
+    const sx = 160 / pw, sy = 90 / ph;
+    const punch = (wsx, wsy, rad) => {
+      const lx = (wsx - state.camSx + pw * 0.5) * sx, ly = (wsy - state.camSy + ph * 0.5) * sy, r = rad * sx;
+      if (lx + r < 0 || lx - r > 160 || ly + r < 0 || ly - r > 90) return;
+      lCtx.drawImage(GLOW_PUNCH, lx - r, ly - r, r * 2, r * 2);
+    };
+    punch(hSx, hSy - 12, 82);
+    for (const ls of lightSources) punch(ls.sx, ls.sy, ls.r);
+    ctx.drawImage(lightCanvas, 0, 0, pw, ph);
+  }
+
+  if (state.impactFrames > 0) { state.impactFrames--; ctx.fillStyle = 'rgba(255,245,225,0.22)'; ctx.fillRect(0, 0, pw, ph); }
+  screenCtx.drawImage(bufCanvas, 0, 0);
+}
+
+// === LEAF: 12_settings_studio.js ===
+// ============================================================================
+// 12. 8 UÇLU GÜNEŞ AYARLAR & 3D İZOMETRİK STÜDYO (X-Y-Z EKSEN PUSULASI)
+// ============================================================================
+const spCanvas = document.getElementById('studio-preview');
+const spCtx = spCanvas.getContext('2d'); spCtx.imageSmoothingEnabled = false;
+const studio = { open: false, subject: 'hero', angleIdx: 2, anim: 'idle', deathT: 0 };
+
+function openSettings(tab = 'sys') { clearInputs(); state.paused = true; settingsModal.classList.remove('hidden'); switchSettingsTab(tab); }
+function closeSettings() { studio.open = false; state.paused = false; settingsModal.classList.add('hidden'); clearInputs(); }
+function switchSettingsTab(tab) {
+  const isSt = tab === 'studio'; studio.open = isSt;
+  document.getElementById('tab-sys').classList.toggle('active', !isSt);
+  document.getElementById('tab-studio').classList.toggle('active', isSt);
+  document.getElementById('pane-sys').style.display = isSt ? 'none' : 'grid';
+  document.getElementById('pane-studio').style.display = isSt ? 'grid' : 'none';
+}
+document.getElementById('btn-sun-settings').addEventListener('click', () => openSettings('sys'));
+document.getElementById('btn-title-studio').addEventListener('click', () => openSettings('studio'));
+document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+settingsModal.addEventListener('mousedown', (e) => { if (e.target === settingsModal) closeSettings(); });
+document.getElementById('tab-sys').addEventListener('click', () => switchSettingsTab('sys'));
+document.getElementById('tab-studio').addEventListener('click', () => switchSettingsTab('studio'));
+
+document.getElementById('set-res').addEventListener('click', (e) => { Viewport.turbo = !Viewport.turbo; e.target.textContent = Viewport.turbo ? 'TURBO (480×270)' : 'HD (640×360)'; updateViewportLayout(); });
+document.getElementById('set-orient').addEventListener('click', (e) => {
+  const order = ['auto', 'force90', 'normal'], labels = { auto: '↻ OTO YATAY', force90: '↻ 90° ZORLA', normal: '↻ DİK' };
+  Viewport.mode = order[(order.indexOf(Viewport.mode) + 1) % order.length];
+  e.target.textContent = labels[Viewport.mode]; updateViewportLayout();
+});
+document.getElementById('set-fps').addEventListener('click', (e) => { state.showFps = !state.showFps; e.target.textContent = state.showFps ? 'AÇIK' : 'KAPALI'; e.target.classList.toggle('active', state.showFps); document.getElementById('hud-fps-badge').classList.toggle('show', state.showFps); });
+document.getElementById('set-music').addEventListener('click', (e) => { AudioEngine.ensure(); const on = AudioEngine.toggleMusic(); e.target.textContent = on ? 'AÇIK' : 'KAPALI'; e.target.classList.toggle('active', on); });
+document.getElementById('set-sfx').addEventListener('click', (e) => { AudioEngine.ensure(); const on = AudioEngine.toggleSfx(); e.target.textContent = on ? 'AÇIK' : 'KAPALI'; e.target.classList.toggle('active', on); });
+document.getElementById('set-newworld').addEventListener('click', () => { closeSettings(); startNewWorld(); });
+
+document.getElementById('st-angle-slider').addEventListener('input', (e) => studio.angleIdx = parseInt(e.target.value, 10));
+document.getElementById('st-rot-left').addEventListener('click', () => { studio.angleIdx = (studio.angleIdx + 15) % 16; document.getElementById('st-angle-slider').value = studio.angleIdx; });
+document.getElementById('st-rot-right').addEventListener('click', () => { studio.angleIdx = (studio.angleIdx + 1) % 16; document.getElementById('st-angle-slider').value = studio.angleIdx; });
+document.querySelectorAll('.st-btn[data-subj]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.st-btn[data-subj]').forEach(x => x.classList.remove('active')); b.classList.add('active'); studio.subject = b.dataset.subj; }));
+document.querySelectorAll('.st-btn[data-anim]').forEach(b => b.addEventListener('click', () => { document.querySelectorAll('.st-btn[data-anim]').forEach(x => x.classList.remove('active')); b.classList.add('active'); studio.anim = b.dataset.anim; }));
+document.getElementById('btn-watch-death').addEventListener('click', () => { studio.subject = 'hero'; studio.anim = 'death'; studio.deathT = 0; AudioEngine.ensure(); AudioEngine.play('inkDeath'); });
+
+const STUDIO_PROPS = { pillar: 2.0, ruin_wall: 2.2, boulder: 2.6, obsidian_vein: 2.3, tree_ancient: 1.45 };
+
+function renderStudio(dt) {
+  if (!studio.open) return;
+  const rad = (studio.angleIdx * 22.5 * Math.PI) / 180;
+  document.getElementById('studio-subject-label').textContent = `${studio.subject.toUpperCase()} — ${(studio.angleIdx * 22.5).toFixed(1).replace('.0', '')}°`;
+  document.getElementById('studio-z-label').textContent = Math.sin(rad) < -0.15 ? 'PELERİN: ÖNDE' : 'PELERİN: ARKADA';
+
+  spCtx.fillStyle = '#141e24'; spCtx.fillRect(0, 0, 220, 220);
+
+  // Gerçek 30° İzometrik Zemin Kılavuz Izgarası (3×3 karo)
+  spCtx.strokeStyle = 'rgba(212, 166, 80, 0.22)'; spCtx.lineWidth = 1;
+  const gStep = 26;
+  for (let i = -2; i <= 2; i++) {
+    const a1 = isoLocal(110, 166, i * gStep, -2 * gStep), a2 = isoLocal(110, 166, i * gStep, 2 * gStep);
+    const b1 = isoLocal(110, 166, -2 * gStep, i * gStep), b2 = isoLocal(110, 166, 2 * gStep, i * gStep);
+    spCtx.beginPath(); spCtx.moveTo(a1[0], a1[1]); spCtx.lineTo(a2[0], a2[1]); spCtx.stroke();
+    spCtx.beginPath(); spCtx.moveTo(b1[0], b1[1]); spCtx.lineTo(b2[0], b2[1]); spCtx.stroke();
+  }
+  // Sol üstte 3 eksenli izometrik pusula (X, Y, Z)
+  drawIsoAxisGizmo(spCtx, 32, 42, 20);
+
+  spCtx.save(); spCtx.translate(110, 166);
+  if (STUDIO_PROPS[studio.subject]) {
+    const sp = ATLAS[studio.subject];
+    const sc = STUDIO_PROPS[studio.subject];
+    const sm = SHADOW_META[studio.subject];
+    spCtx.scale(sc, sc);
+    if (sm) drawDirectionalShadow(spCtx, 0, 1, sm.rx, sm.h, 0.36);
+    spCtx.drawImage(sp.canvas, -sp.ox, -sp.oy);
+  } else if (studio.subject === 'hero') {
+    spCtx.scale(3.0, 3.0);
+    let diss = 0, frac = 0, kn = false;
+    if (studio.anim === 'death') {
+      studio.deathT = (studio.deathT + dt) % 4.0;
+      kn = studio.deathT > 0.45; frac = studio.deathT > 0.85 && studio.deathT < 2.6 ? 1 : 0;
+      diss = Math.max(0, Math.min(1, (studio.deathT - 2.0) / 1.7));
+      if (studio.deathT > 2.0) { spCtx.fillStyle = '#09060f'; spCtx.beginPath(); spCtx.ellipse(0, 1, Math.min(20, (studio.deathT - 2.0) * 14), 8, 0, 0, Math.PI * 2); spCtx.fill(); }
+      if (studio.deathT > 0.45) drawEquippedTool(spCtx, 11, -2, Math.PI * 0.48, 1, true);
+    }
+    drawHeroIso(spCtx, 0, 0, {
+      angle: rad, speed: studio.anim === 'run' ? 1 : 0, time: state.time,
+      atkTimer: studio.anim.startsWith('combo') ? 0.12 : 0, comboStep: studio.anim === 'combo3' ? 3 : 1,
+      dashTimer: studio.anim === 'dash' ? 0.14 : 0, parryTimer: studio.anim === 'parry' ? 0.2 : 0,
+      kneel: kn, dissolve: diss, fracture: frac, equipSlot: 1, previewMode: true
+    });
+    if (studio.anim.startsWith('combo')) {
+      const cyc = (state.time * 2.2) % 1;
+      if (cyc < 0.45) drawPixelSlash(spCtx, { sx: 0, sy: -14, angle: rad, reach: 30, step: 1, kind: studio.anim === 'combo3' ? 'thrust' : 'crescent', empowered: studio.anim === 'combo3', life: 0.45 - cyc, maxLife: 0.45 });
+    }
+  } else {
+    spCtx.scale(2.6, 2.6);
+    drawEnemyIso(spCtx, 0, 0, { id: 1, type: studio.subject, r: 10, screenAngle: rad, stun: 0, telegraph: studio.anim.startsWith('combo') ? 0.3 : 0, flash: 0, phase2: studio.anim === 'combo3' }, state.time, true);
+  }
+  spCtx.restore();
+}
+
+// === LEAF: 13_hud_main.js ===
+// ============================================================================
+// 13. HUD GÜNCELLEME, AFİŞ, BAŞLATMA / DİRİLİŞ & 60 FPS ANA DÖNGÜ
+// ============================================================================
+let bannerTimeout = null;
+function showBanner(title, sub = '') {
+  const el = document.getElementById('chapter-banner');
+  const tEl = document.getElementById('chapter-title');
+  const sEl = document.getElementById('chapter-sub');
+  if (!el || !tEl || !sEl) return;
+  tEl.textContent = title;
+  sEl.textContent = sub;
+  el.classList.add('show');
+  clearTimeout(bannerTimeout);
+  bannerTimeout = setTimeout(() => el.classList.remove('show'), 4200);
+}
+
+function updateHud() {
+  const h = state.hero, pct = `${(h.hp / h.maxHp) * 100}%`;
+  document.getElementById('hud-hp-fill').style.width = pct;
+  document.getElementById('hud-hp-trail').style.width = pct;
+  document.getElementById('hud-hp-num').textContent = `${Math.ceil(h.hp)} / ${h.maxHp}`;
+
+  const dWrap = document.getElementById('hud-dashes');
+  if (dWrap) {
+    dWrap.innerHTML = '';
+    for (let i = 0; i < h.maxDashes; i++) {
+      const pip = document.createElement('div');
+      pip.className = `dash-pip ${i < h.dashes ? 'ready' : ''}`;
+      dWrap.appendChild(pip);
+    }
+  }
+
+  const phaseEl = document.getElementById('hud-phase-mini');
+  if (phaseEl) phaseEl.textContent = `GÜN ${state.day} • ${getNightAlpha() > 0.35 ? '🌙' : '☀'}`;
+
+  // Ağır Yük 3/3 görsel slotları
+  const hc = heavyCount();
+  document.getElementById('hud-heavy-cap').textContent = `${hc}/3`;
+  const hWrap = document.getElementById('hud-heavy-slots'); hWrap.innerHTML = '';
+  const items = [];
+  for (let i = 0; i < state.inv.logs; i++) items.push('🪵');
+  for (let i = 0; i < state.inv.rocks; i++) items.push('🪨');
+  for (let i = 0; i < 3; i++) {
+    const d = document.createElement('div');
+    d.className = `heavy-slot ${items[i] ? 'filled' : ''}`;
+    d.textContent = items[i] || '';
+    hWrap.appendChild(d);
+  }
+  document.getElementById('btn-hud-drop').classList.toggle('show', hc > 0);
+
+  // Hafif Çanta 20/20
+  document.getElementById('hud-light-cap').textContent = `${lightCount()}/20`;
+  document.getElementById('res-twig').textContent = state.inv.twigs;
+  document.getElementById('res-pebble').textContent = state.inv.pebbles;
+  document.getElementById('res-berry').textContent = state.inv.berries;
+  document.getElementById('res-shard').textContent = state.inv.shards;
+
+  // Ekipman yuvaları
+  document.getElementById('eq-1').classList.toggle('selected', state.equipSlot === 1);
+  document.getElementById('eq-2').classList.toggle('selected', state.equipSlot === 2);
+  document.getElementById('eq-2').classList.toggle('locked', !state.tools.axe);
+  document.getElementById('sub-axe').textContent = state.tools.axe ? '' : '🔒';
+  document.getElementById('eq-3').classList.toggle('selected', state.equipSlot === 3);
+  document.getElementById('eq-3').classList.toggle('locked', !state.tools.pick);
+  document.getElementById('sub-pick').textContent = state.tools.pick ? '' : '🔒';
+  document.getElementById('sub-dagger').textContent = !state.dagger.held ? 'ÇEK' : (state.dagger.cd > 0 ? `${Math.ceil(state.dagger.cd)}s` : 'Q');
+  const healSub = document.getElementById('sub-heal');
+  if (healSub) healSub.textContent = `${state.inv.elixirs + state.inv.berries}`;
+}
+
+function startNewWorld() {
+  AudioEngine.ensure();
+  state.day = 1; state.dayTime = 18; state.kills = 0; state.gathered = 0;
+  state.dying = false; state.paused = false; state.placingType = null; state.equipSlot = 1;
+  state.tools = { axe: false, pick: false, daggerLv: 1 };
+  state.inv = { logs: 0, rocks: 0, twigs: 0, pebbles: 0, berries: 1, shards: 0, elixirs: 1 };
+  state.dagger.held = true; state.dagger.embedded = false; state.dagger.returning = false; state.dagger.cd = 0;
+
+  const h = state.hero;
+  h.wx = 0; h.wy = 36; h.hp = h.maxHp; h.dashes = h.maxDashes;
+  h.invuln = 0.5; h.atkTimer = 0; h.dashTimer = 0; h.parryTimer = 0; h.counterBuff = 0;
+
+  initWorld();
+  CloakSim.reset(isoX(h.wx, h.wy), isoY(h.wx, h.wy));
+  state.camSx = isoX(h.wx, h.wy);
+  state.camSy = isoY(h.wx, h.wy) - 10;
+
+  document.getElementById('title-modal').classList.add('hidden');
+  document.getElementById('hud-layer').classList.remove('faded');
+  document.getElementById('boss-hud').style.display = 'none';
+  document.getElementById('place-banner').style.display = 'none';
+  state.running = true;
+  updateHud();
+  showBanner('GÜN 1 // ZÜMRÜT KÜL ORMANI', 'Yerdeki dal ve çakılları [E] ile topla, [C] ile Balta ve Kazma üret.');
+}
+
+function respawnAtCampfire() {
+  AudioEngine.ensure();
+  const h = state.hero;
+  h.wx = state.respawnWx; h.wy = state.respawnWy; h.hp = h.maxHp; h.dashes = h.maxDashes; h.invuln = 1.2;
+  state.dying = false; state.paused = false;
+  state.dagger.held = true; state.dagger.embedded = false; state.dagger.returning = false;
+  CloakSim.reset(isoX(h.wx, h.wy), isoY(h.wx, h.wy));
+  document.getElementById('title-modal').classList.add('hidden');
+  document.getElementById('hud-layer').classList.remove('faded');
+  state.running = true;
+  updateHud();
+  showBanner('KAMP ATEŞİNDE DİRİLDİN', 'Mürekkep yeniden toplandı.');
+}
+
+document.getElementById('btn-play').addEventListener('click', startNewWorld);
+document.getElementById('btn-continue').addEventListener('click', respawnAtCampfire);
+
+let lastTs = performance.now(), fpsFrames = 0, fpsClock = 0, hudSyncClock = 0, lastBiomeKey = '';
+function mainLoop(now) {
+  const rawDt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+  lastTs = now;
+
+  fpsFrames++; fpsClock += rawDt;
+  if (fpsClock >= 0.5) {
+    const fps = Math.round(fpsFrames / fpsClock);
+    fpsFrames = 0; fpsClock = 0;
+    if (state.showFps) {
+      const fEl = document.getElementById('hud-fps-badge');
+      if (fEl) fEl.textContent = `${fps} FPS`;
+    }
+  }
+
+  update(rawDt);
+  renderGame();
+  if (studio.open) renderStudio(rawDt);
+
+  hudSyncClock += rawDt;
+  if (hudSyncClock >= 0.35 && state.running) {
+    hudSyncClock = 0;
+    const b = sampleWorld(state.hero.wx, state.hero.wy).biome;
+    if (b !== lastBiomeKey) {
+      lastBiomeKey = b;
+      const bEl = document.getElementById('hud-biome');
+      if (bEl) bEl.textContent = getBiomeLabel(b);
+    }
+    const phaseEl = document.getElementById('hud-phase-mini');
+    if (phaseEl) phaseEl.textContent = `GÜN ${state.day} • ${getNightAlpha() > 0.35 ? '🌙' : '☀'}`;
+    const subD = document.getElementById('sub-dagger');
+    if (subD) subD.textContent = !state.dagger.held ? 'ÇEK' : (state.dagger.cd > 0 ? `${Math.ceil(state.dagger.cd)}s` : 'Q');
+  }
+  requestAnimationFrame(mainLoop);
+}
+
+updateViewportLayout();
+buildIsoAtlas();
+initWorld();
+CloakSim.reset(isoX(state.hero.wx, state.hero.wy), isoY(state.hero.wx, state.hero.wy));
+state.camSx = isoX(state.hero.wx, state.hero.wy);
+state.camSy = isoY(state.hero.wx, state.hero.wy) - 10;
+updateHud();
+requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>
